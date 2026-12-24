@@ -69,6 +69,16 @@ const WORKFLOW_ACTIONS = [
   },
 ]
 
+// Study applications move through EA's five stages instead (lib/study-process.ts).
+const STUDY_ACTIONS = [
+  { value: "UNDER_REVIEW",       label: "1. Checking results",                              icon: Clock,        style: WORKFLOW_ACTIONS[0].style },
+  { value: "DOCUMENTS_REQUIRED", label: "2. Issue pre-admission (opens the first 4,000 RMB)", icon: FileText,     style: WORKFLOW_ACTIONS[1].style },
+  { value: "PROCESSING",         label: "3. Applied to the school, waiting for JW",          icon: Send,         style: WORKFLOW_ACTIONS[2].style },
+  { value: "ACCEPTED",           label: "4. JW arrived (opens the second payment)",          icon: CheckCircle2, style: WORKFLOW_ACTIONS[3].style },
+  { value: "COMPLETED",          label: "5. Visa done",                                      icon: ShieldCheck,  style: WORKFLOW_ACTIONS[3].style },
+  { value: "REJECTED",           label: "Reject application",                                icon: XCircle,      style: { background: "rgba(248,113,113,0.1)", color: "#f87171", border: "1px solid rgba(248,113,113,0.25)" } },
+]
+
 export function AdminApplicationActions({
   application,
   adminId,
@@ -78,6 +88,7 @@ export function AdminApplicationActions({
 }) {
   const router = useRouter()
   const { toast } = useToast()
+  const isStudy: boolean = !!application.studyProcess
   const [loading, setLoading] = useState<string | null>(null)
   const [notes, setNotes]           = useState(application.adminNotes ?? "")
   const [rejectionReason, setRejectionReason] = useState("")
@@ -98,11 +109,15 @@ export function AdminApplicationActions({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })
-      if (!res.ok) throw new Error("Failed")
+      if (!res.ok) {
+        // Show the server's own reason when it gives one (e.g. a fee not paid yet).
+        const data = await res.json().catch(() => ({}))
+        throw new Error(typeof data.error === "string" ? data.error : "")
+      }
       router.refresh()
       return true
-    } catch {
-      toast({ title: "Error", description: "Action failed. Please try again.", variant: "destructive" })
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Action failed. Please try again.", variant: "destructive" })
       return false
     } finally {
       setLoading(null)
@@ -114,9 +129,10 @@ export function AdminApplicationActions({
       status,
       adminNotes: notes,
     }
-    // Always persist fee amounts and documents whenever status changes
-    if (regFee)          body.registrationFee = parseFloat(regFee)
-    if (procFee)         body.processingFee   = parseFloat(procFee)
+    // Always persist fee amounts and documents whenever status changes.
+    // Study applications use fixed staged fees, never these two fields.
+    if (regFee && !isStudy)  body.registrationFee = parseFloat(regFee)
+    if (procFee && !isStudy) body.processingFee   = parseFloat(procFee)
     if (admissionLetter) body.admissionLetter  = admissionLetter
     if (status === "REJECTED") body.rejectionReason = rejectionReason || "Application unsuccessful at this stage."
     const ok = await patch(body, status)
@@ -130,7 +146,14 @@ export function AdminApplicationActions({
         COMPLETED: "Application marked Completed",
         REJECTED: "Application rejected",
       }
-      toast({ title: labels[status] ?? "Status updated" })
+      const studyLabels: Record<string,string> = {
+        UNDER_REVIEW: "Marked as checking results",
+        DOCUMENTS_REQUIRED: "Pre-admission issued. The student now sees the documents and the first 4,000 RMB.",
+        PROCESSING: "Marked as applied to the school",
+        ACCEPTED: "JW arrived. The student now sees the second payment.",
+        COMPLETED: "Visa done. Case completed.",
+      }
+      toast({ title: (isStudy ? studyLabels[status] : undefined) ?? labels[status] ?? "Status updated" })
     }
   }
 
@@ -197,7 +220,7 @@ export function AdminApplicationActions({
       </Panel>
 
       {/* Fee Settings (shown when not yet approved or setting fees) */}
-      {!isRejected && !isCompleted && (
+      {!isRejected && !isCompleted && !isStudy && (
         <Panel title="Fee Settings" subtitle="Set before approving. User pays after approval only.">
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -253,7 +276,7 @@ export function AdminApplicationActions({
       )}
 
       {/* Payment confirmation (only after approval and fees set) */}
-      {isApproved && !application.feePaid && (application.registrationFee || application.processingFee) && (
+      {!isStudy && isApproved && !application.feePaid && (application.registrationFee || application.processingFee) && (
         <Panel title="Confirm Payment" subtitle="Mark payment as received after verifying">
           <div className="rounded-xl p-3 mb-3"
             style={{ background: "rgba(212,175,55,0.06)", border: "1px solid rgba(212,175,55,0.15)" }}>
@@ -274,9 +297,9 @@ export function AdminApplicationActions({
 
       {/* Workflow actions */}
       {!isCompleted && !isRejected && (
-        <Panel title="Update Status" subtitle="Move application through the workflow">
+        <Panel title={isStudy ? "Stage" : "Update Status"} subtitle={isStudy ? "Move the student to the next stage" : "Move application through the workflow"}>
           <div className="grid gap-2">
-            {WORKFLOW_ACTIONS.filter(a => a.value !== application.status).map((action) => {
+            {(isStudy ? STUDY_ACTIONS : WORKFLOW_ACTIONS).filter(a => a.value !== application.status).map((action) => {
               const Icon = action.icon
               return (
                 <button

@@ -6,6 +6,8 @@ import { z } from "zod"
 const schema = z.object({
   rmbToTzs: z.number().positive(),
   tzsToRmb: z.number().positive(),
+  // Used to take USD study fees in TZS. Optional so the old form still works.
+  usdToTzs: z.number().positive().optional(),
 })
 
 export async function POST(req: Request) {
@@ -22,6 +24,11 @@ export async function POST(req: Request) {
     data: {
       rmbToTzs: parsed.data.rmbToTzs,
       tzsToRmb: parsed.data.tzsToRmb,
+      // Keep the USD rate already in force when this save does not send one.
+      usdToTzs:
+        parsed.data.usdToTzs ??
+        (await db.exchangeRate.findFirst({ where: { usdToTzs: { not: null } }, orderBy: { updatedAt: "desc" }, select: { usdToTzs: true } }))?.usdToTzs ??
+        null,
       updatedBy: admin.id,
     },
   })

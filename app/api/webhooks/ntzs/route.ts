@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { settleStageFromPayment } from "@/lib/study-fees"
 import { db } from "@/lib/db"
 import { verifyNtzsWebhook } from "@/lib/ntzs"
 
@@ -69,7 +70,12 @@ async function handleDepositCompleted(data: {
   const { applicationId, applicationType } = payment
   if (!applicationId || !applicationType) return
 
-  if (applicationType === "application") {
+  if (payment.feeStage) {
+    // One stage of a study application's fees. The lines for that stage are
+    // marked paid; the application's status stays with the admin, who moves
+    // it on once the school application is actually made.
+    await settleStageFromPayment(payment)
+  } else if (applicationType === "application") {
     await db.application.updateMany({
       where: { id: applicationId },
       data: {

@@ -10,6 +10,9 @@ import {
 } from "lucide-react"
 import { AdminApplicationActions } from "./actions"
 import { MatchOpportunity, type MatchableOpportunity } from "./match-opportunity"
+import { StudyFeesAdmin, type AdminFee } from "./study-fees-admin"
+import { followsStudyProcess, FEE_STAGE_LABEL, type FeeStage } from "@/lib/study-process"
+import { getFees } from "@/lib/study-fees"
 
 export const dynamic = "force-dynamic"
 
@@ -318,9 +321,36 @@ export default async function AdminApplicationCasePage({
   const needsPayment = isApproved && !app.feePaid && (app.registrationFee || app.processingFee)
   const totalFee = (app.registrationFee ?? 0) + (app.processingFee ?? 0)
 
+  // Study applications follow EA's fixed process (lib/study-process.ts).
+  const oppType =
+    app.modelType === "application"
+      ? (await db.application.findUnique({ where: { id }, select: { opportunity: { select: { type: true } } } }))?.opportunity.type
+      : null
+  const studyProcess = followsStudyProcess(app.modelType, oppType)
+  let studyFees: AdminFee[] = []
+  if (studyProcess) {
+    const lines = await getFees(app.id, app.modelType)
+    const markers = await db.user.findMany({
+      where: { id: { in: lines.map((l) => l.markedById).filter((x): x is string => !!x) } },
+      select: { id: true, name: true },
+    })
+    studyFees = lines.map((l) => ({
+      id: l.id,
+      stageTitle: FEE_STAGE_LABEL[l.stage as FeeStage] ?? l.stage,
+      label: l.label, amount: l.amount, currency: l.currency,
+      paid: l.status === "PAID",
+      paidOn: l.paidAt ? l.paidAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null,
+      how: l.status !== "PAID" ? null
+        : l.paidVia === "manual"
+          ? `recorded by ${markers.find((m) => m.id === l.markedById)?.name ?? "admin"}${l.note ? `: ${l.note}` : ""}`
+          : `mobile money${l.paidTzs ? `, TZS ${Math.round(l.paidTzs).toLocaleString("en-US")}` : ""}`,
+    }))
+  }
+
   // Pass the normalised object to actions (it reads .id, .status, .adminNotes, .registrationFee, etc.)
   const actionsApp = {
     id: app.id,
+    studyProcess,
     modelType: app.modelType,
     status: app.status,
     adminNotes: app.adminNotes,
@@ -696,6 +726,8 @@ export default async function AdminApplicationCasePage({
               currentMatchTitle={app.opportunityDetails?.title ?? null}
             />
           )}
+
+          {studyProcess && <StudyFeesAdmin applicationId={app.id} fees={studyFees} />}
 
           <AdminApplicationActions application={actionsApp} adminId={admin.id} />
         </div>

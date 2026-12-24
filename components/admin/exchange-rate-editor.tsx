@@ -11,12 +11,14 @@ import { Loader2, Save } from "lucide-react"
 interface ExchangeRateEditorProps {
   currentRmbToTzs: number
   currentTzsToRmb: number
+  currentUsdToTzs?: number | null
 }
 
-export function ExchangeRateEditor({ currentRmbToTzs, currentTzsToRmb }: ExchangeRateEditorProps) {
+export function ExchangeRateEditor({ currentRmbToTzs, currentTzsToRmb, currentUsdToTzs }: ExchangeRateEditorProps) {
   const { toast } = useToast()
   const [rmbToTzs, setRmbToTzs] = useState(currentRmbToTzs.toString())
   const [tzsToRmb, setTzsToRmb] = useState(currentTzsToRmb.toString())
+  const [usdToTzs, setUsdToTzs] = useState(currentUsdToTzs ? currentUsdToTzs.toString() : "")
   const [loading, setLoading] = useState(false)
 
   const handleSave = async () => {
@@ -25,7 +27,11 @@ export function ExchangeRateEditor({ currentRmbToTzs, currentTzsToRmb }: Exchang
       const res = await fetch("/api/admin/exchange/rates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rmbToTzs: Number(rmbToTzs), tzsToRmb: Number(tzsToRmb) }),
+        body: JSON.stringify({
+          rmbToTzs: Number(rmbToTzs),
+          tzsToRmb: Number(tzsToRmb),
+          ...(Number(usdToTzs) > 0 ? { usdToTzs: Number(usdToTzs) } : {}),
+        }),
       })
       if (res.ok) {
         toast({ title: "Rates updated!", description: "New exchange rates are now live." })
@@ -61,6 +67,18 @@ export function ExchangeRateEditor({ currentRmbToTzs, currentTzsToRmb }: Exchang
             value={tzsToRmb}
             onChange={(e) => setTzsToRmb(e.target.value)}
           />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs">1 USD = ? TZS</Label>
+          <Input
+            type="number"
+            step="0.01"
+            value={usdToTzs}
+            onChange={(e) => setUsdToTzs(e.target.value)}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Study fees (RMB and USD) are charged in TZS at these rates.
+          </p>
         </div>
         <Button onClick={handleSave} className="w-full" disabled={loading}>
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

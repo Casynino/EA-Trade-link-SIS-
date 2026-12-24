@@ -298,6 +298,7 @@ model ExchangeRate {
   id        String   @id @default(cuid())
   rmbToTzs  Float
   tzsToRmb  Float
+  usdToTzs  Float?   // needed to take USD fees in TZS; null until an admin sets it
   updatedBy String?
   notes     String?
   createdAt DateTime @default(now())
@@ -584,6 +585,9 @@ model Payment {
   ntzsDepositId   String?   @unique
   cardUrl         String?   // redirect URL for card payments
   description     String?
+  // Set when the payment settles one stage of a study application's fees
+  // (see ApplicationFee). Null for every other kind of payment.
+  feeStage        String?
   paidAt          DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -607,4 +611,35 @@ model ActivityLog {
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@map("activity_logs")
+}
+
+// One line per fee a study applicant owes. Fees are charged in the currency
+// the business quotes them in (RMB or USD) and are settled stage by stage,
+// either inside the site in TZS or outside it, recorded by an admin.
+// A line is never deleted or edited once paid, so the history stays auditable.
+model ApplicationFee {
+  id              String    @id @default(cuid())
+  applicationId   String
+  applicationType String    // application | study  (same words as Payment.applicationType)
+  userId          String
+  stage           String    // PRE_ADMISSION | ADMISSION
+  code            String    // REGISTRATION_1 | REGISTRATION_2 | FACILITATION | VISA
+  label           String
+  amount          Float
+  currency        String    // RMB | USD
+  status          String    @default("DUE") // DUE | PAID
+  paidAt          DateTime?
+  paidVia         String?   // mobile_money | card | manual
+  paidTzs         Float?    // TZS charged, when paid inside the site
+  rateUsed        Float?    // currency -> TZS rate applied at that moment
+  paymentId       String?
+  markedById      String?   // admin who recorded a payment made outside the site
+  note            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([applicationId, applicationType, code])
+  @@index([applicationId, applicationType])
+  @@index([paymentId])
+  @@map("application_fees")
 }

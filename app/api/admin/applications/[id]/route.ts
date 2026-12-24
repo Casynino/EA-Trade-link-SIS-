@@ -2,6 +2,8 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { NextResponse } from "next/server"
 import { notifyStatusChange, notifyPaymentConfirmed } from "@/lib/notifications"
+import { followsStudyProcess, feeStageForStatus, studyStageIndex, STUDY_STAGES } from "@/lib/study-process"
+import { ensureStageFees } from "@/lib/study-fees"
 
 async function findModel(id: string) {
   const app = await db.application.findUnique({ where: { id } })
@@ -65,6 +67,29 @@ export async function PATCH(
     update.firstResponseAt = new Date()
   }
 
+  // Study process: a case only moves on once the money for the stage before
+  // it is in. An admin who took the money outside the site records it first.
+  let studyProcess = false
+  if (model === "application" || model === "study") {
+    const oppType =
+      model === "application"
+        ? (await db.opportunity.findUnique({ where: { id: (record as any).opportunityId }, select: { type: true } }))?.type
+        : null
+    studyProcess = followsStudyProcess(model, oppType)
+  }
+  if (studyProcess && body.status && body.status !== prevStatus) {
+    const target = studyStageIndex(body.status)
+    const unpaid = async (stage: string) =>
+      db.applicationFee.count({ where: { applicationId: id, applicationType: model, stage, status: "DUE" } })
+    const known = STUDY_STAGES.some((x) => x.statuses.includes(body.status))
+    if (known && target === 2 && (await unpaid("PRE_ADMISSION")) > 0) {
+      return NextResponse.json({ error: "The first registration fee (4,000 RMB) is not paid yet. Record the payment first." }, { status: 409 })
+    }
+    if (known && target === 4 && ((await unpaid("PRE_ADMISSION")) > 0 || (await unpaid("ADMISSION")) > 0)) {
+      return NextResponse.json({ error: "Some fees are not paid yet. Record the payments first." }, { status: 409 })
+    }
+  }
+
   let updated: any
 
   if (model === "application") {
@@ -97,6 +122,14 @@ export async function PATCH(
     if (body.status)             scholUpdate.status     = body.status
     if (body.adminNotes != null) scholUpdate.adminNotes = body.adminNotes
     updated = await db.scholarshipApplication.update({ where: { id }, data: scholUpdate })
+  }
+
+  // Study process: reaching the pre-admission or the admission stage puts
+  // that stage's fees on the application (4,000 RMB; then 4,000 RMB + 200 USD
+  // + 200 USD). Lines that already exist are left as they are.
+  if (studyProcess && body.status) {
+    const stage = feeStageForStatus(body.status)
+    if (stage) await ensureStageFees(id, model as "application" | "study", found.userId, stage)
   }
 
   // Notifications

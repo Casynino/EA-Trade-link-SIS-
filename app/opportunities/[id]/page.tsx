@@ -312,8 +312,36 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
               </GlassSection>
             )}
 
+            {/* Study programmes: how applying works with us. The full document
+                list is given after the pre-admission, so it is not listed here. */}
+            {opp.type === "SCHOLARSHIP" && (
+              <GlassSection icon={FileText} title="How to apply" iconColor="#D4AF37" borderColor="rgba(212,175,55,0.14)">
+                <ol className="mt-3 space-y-3">
+                  {[
+                    ["Send your certificate and results", "That is all you need to start."],
+                    ["Get your pre-admission", "We check your results, confirm the school and send you a pre-admission from EA Trade Link."],
+                    ["Complete your documents and pay the first registration fee", "You see the full document list for this programme. First payment: 4,000 RMB."],
+                    ["We apply to the school", "You wait for your JW form and admission papers."],
+                    ["Pay the remaining fees and get your visa", "Second registration payment 4,000 RMB, facilitation 200 USD and visa fee 200 USD."],
+                  ].map(([title, text], i) => (
+                    <li key={title} className="flex gap-3">
+                      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold"
+                        style={{ border: "1px solid rgba(212,175,55,0.45)", color: "#D4AF37" }}>{i + 1}</span>
+                      <div>
+                        <p className="text-sm font-semibold text-white">{title}</p>
+                        <p className="text-sm" style={{ color: "rgba(255,255,255,0.55)" }}>{text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-4 text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>
+                  You pay in Tanzanian shillings by mobile money, at our rate of the day.
+                </p>
+              </GlassSection>
+            )}
+
             {/* Documents */}
-            {docs.length > 0 && (
+            {opp.type !== "SCHOLARSHIP" && docs.length > 0 && (
               <GlassSection icon={FileText} title="Documents Required" iconColor="#fbbf24" borderColor="rgba(251,191,36,0.12)">
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {docs.map((doc, i) => (

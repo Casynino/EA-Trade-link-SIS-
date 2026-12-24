@@ -6,7 +6,7 @@ import { notifySubmission } from "@/lib/notifications"
 
 const schema = z.object({
   opportunityId: z.string(),
-  coverLetter:   z.string().min(10),
+  coverLetter:   z.string().max(8000),
   gpa:           z.number().optional(),
   degreeLevel:   z.string().optional(),
   fieldOfStudy:  z.string().optional(),
@@ -23,6 +23,11 @@ export async function POST(req: Request) {
 
   const opp = await db.opportunity.findUnique({ where: { id: parsed.data.opportunityId } })
   if (!opp) return NextResponse.json({ error: "Opportunity not found" }, { status: 404 })
+  // A study programme starts with certificate and results only; the written
+  // statement is optional there. Every other kind still needs one.
+  if (opp.type !== "SCHOLARSHIP" && parsed.data.coverLetter.trim().length < 10) {
+    return NextResponse.json({ error: "Invalid data" }, { status: 400 })
+  }
 
   const application = await db.application.create({
     data: {

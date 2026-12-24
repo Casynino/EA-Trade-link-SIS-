@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { settleStageFromPayment } from "@/lib/study-fees"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getDeposit } from "@/lib/ntzs"
@@ -50,7 +51,10 @@ export async function GET(
           // Mark application as paid and advance to PROCESSING
           const { applicationId, applicationType } = payment
           if (applicationId && applicationType) {
-            if (applicationType === "application") {
+            if (payment.feeStage) {
+              // A stage of study fees: settle those lines, leave the status alone.
+              await settleStageFromPayment(payment)
+            } else if (applicationType === "application") {
               await db.application.updateMany({
                 where: { id: applicationId },
                 data: { feePaid: true, status: "PROCESSING", resolvedAt: now },

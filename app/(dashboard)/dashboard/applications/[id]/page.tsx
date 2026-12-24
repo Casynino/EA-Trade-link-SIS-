@@ -10,6 +10,13 @@ import {
 } from "lucide-react"
 import { MessageThread } from "./message-thread"
 import { PayNowButton } from "@/components/payments/pay-now-button"
+import { StageFees, type FeeStageView } from "@/components/study/stage-fees"
+import { RequirementsChecklist } from "@/components/study/requirements-checklist"
+import {
+  STUDY_STAGES, STAGE_FEES, FEE_STAGE_LABEL, studyStageIndex, requirementsUnlocked,
+  followsStudyProcess, documentsAfterPreAdmission, type FeeStage,
+} from "@/lib/study-process"
+import { getFees, currentRates } from "@/lib/study-fees"
 
 export const dynamic = "force-dynamic"
 
@@ -73,6 +80,8 @@ interface NormApp {
   } | null
   /** True for Flow A cases an admin has not matched yet. */
   awaitingMatch?: boolean
+  /** Set when the case follows EA's study process (lib/study-process.ts). */
+  study?: { programmeDocs: string | null; degreeLevel: string | null } | null
 }
 
 async function findApp(id: string, userId: string): Promise<NormApp | null> {
@@ -92,6 +101,9 @@ async function findApp(id: string, userId: string): Promise<NormApp | null> {
     slaBreached: a.slaBreached, feePaid: a.feePaid,
     registrationFee: a.registrationFee, processingFee: a.processingFee,
     adminNotes: a.adminNotes, admissionLetter: a.admissionLetter, coverLetter: a.coverLetter,
+    study: followsStudyProcess("application", a.opportunity.type)
+      ? { programmeDocs: a.opportunity.requiredDocuments, degreeLevel: a.opportunity.degreeLevel }
+      : null,
     extraFields: [
       ...(a.gpa ? [{ label: "GPA", value: String(a.gpa) }] : []),
       ...(a.degreeLevel ? [{ label: "Degree Level", value: a.degreeLevel }] : []),
@@ -141,7 +153,8 @@ async function findApp(id: string, userId: string): Promise<NormApp | null> {
   // admin has actually matched AND moved the case to a matched/approved status.
   const matchRevealed =
     !!s.matchedOpportunity &&
-    ["MATCHED", "ACCEPTED", "APPROVED", "PAYMENT_PENDING", "PAYMENT_COMPLETED", "PROCESSING", "COMPLETED"].includes(s.status)
+    // DOCUMENTS_REQUIRED is the pre-admission stage: the school is confirmed.
+    ["MATCHED", "DOCUMENTS_REQUIRED", "ACCEPTED", "APPROVED", "PAYMENT_PENDING", "PAYMENT_COMPLETED", "PROCESSING", "COMPLETED"].includes(s.status)
 
   return {
     id: s.id, modelType: "study",
@@ -152,6 +165,7 @@ async function findApp(id: string, userId: string): Promise<NormApp | null> {
     slaBreached: s.slaBreached, feePaid: s.feePaid,
     registrationFee: s.registrationFee, processingFee: s.processingFee,
     adminNotes: s.adminNotes, admissionLetter: s.admissionLetter,
+    study: { programmeDocs: s.matchedOpportunity?.requiredDocuments ?? null, degreeLevel: s.matchedOpportunity?.degreeLevel ?? s.degreeLevel },
     extraFields: [
       { label: "Full Name", value: s.fullName },
       { label: "Degree Level", value: s.degreeLevel },
@@ -302,15 +316,62 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   ])
   if (!app) notFound()
 
-  const st = STATUS_META[app.status] ?? STATUS_META.SUBMITTED
-  const Icon = st.icon
   const isRejected = ["REJECTED", "CANCELLED"].includes(app.status)
+  // Study applications follow one fixed process; their stage, wording, fees
+  // and document list come from lib/study-process.ts.
+  const study = app.study ?? null
+  const stageIndex = studyStageIndex(app.status)
+  const stage = STUDY_STAGES[stageIndex]
+  const baseSt = STATUS_META[app.status] ?? STATUS_META.SUBMITTED
+  const st = study && !isRejected ? { ...baseSt, label: stage.label, message: stage.desc } : baseSt
+  const Icon = st.icon
+
+  let feeStages: FeeStageView[] = []
+  let rateLine: string | null = null
+  if (study && !isRejected) {
+    const [fees, rates] = await Promise.all([getFees(app.id, app.modelType), currentRates()])
+    const toTzs = (amount: number, currency: string) => {
+      const rate = rates[currency as "RMB" | "USD"]
+      return rate ? Math.ceil(amount * rate) : null
+    }
+    feeStages = (["PRE_ADMISSION", "ADMISSION"] as FeeStage[]).map((key) => {
+      const own = fees.filter((f) => f.stage === key)
+      const open = own.length > 0
+      const lines = open
+        ? own.map((f) => ({
+            id: f.id, label: f.label, amount: f.amount, currency: f.currency,
+            paid: f.status === "PAID", paidOn: fmt(f.paidAt), tzs: toTzs(f.amount, f.currency),
+          }))
+        : STAGE_FEES[key].map((f) => ({
+            id: f.code, label: f.label, amount: f.amount, currency: f.currency,
+            paid: false, paidOn: null, tzs: toTzs(f.amount, f.currency),
+          }))
+      const due = lines.filter((l) => !l.paid)
+      const missingRate = due.some((l) => l.tzs == null)
+      return {
+        stage: key, title: FEE_STAGE_LABEL[key], open, lines,
+        dueTzs: missingRate ? null : due.reduce((n, l) => n + (l.tzs ?? 0), 0),
+        blocked: missingRate ? "Paying here is not ready yet. Please pay at our office and we will record it here." : null,
+      }
+    })
+    const parts = [
+      rates.RMB ? `1 RMB = TZS ${rates.RMB.toLocaleString("en-US")}` : null,
+      rates.USD ? `1 USD = TZS ${rates.USD.toLocaleString("en-US")}` : null,
+    ].filter(Boolean)
+    rateLine = parts.length ? `Rate today: ${parts.join(" · ")}.` : null
+  }
+  const studyDocs = study && requirementsUnlocked(app.status)
+    ? documentsAfterPreAdmission(study.programmeDocs, study.degreeLevel)
+    : null
   const isApproved = ["ACCEPTED", "APPROVED", "PAYMENT_PENDING", "PAYMENT_COMPLETED", "PROCESSING", "COMPLETED"].includes(app.status)
-  const isPaymentPending = app.status === "PAYMENT_PENDING" && !app.feePaid
+  // The old single-payment panel is not used by study applications.
+  const isPaymentPending = !study && app.status === "PAYMENT_PENDING" && !app.feePaid
   const totalFee = (app.registrationFee ?? 0) + (app.processingFee ?? 0)
-  const hasFees = totalFee > 0
-  const steps = TIMELINE[app.modelType] ?? TIMELINE.application
-  const currentStep = getStepIndex(app.status, steps)
+  const hasFees = !study && totalFee > 0
+  const steps = study
+    ? STUDY_STAGES.map((x) => ({ key: x.key, label: x.label, desc: x.desc }))
+    : TIMELINE[app.modelType] ?? TIMELINE.application
+  const currentStep = study ? stageIndex : getStepIndex(app.status, steps)
 
   // Group extraFields for visa into logical sections, flat list for others
   const isVisa = app.modelType === "visa"
@@ -625,7 +686,34 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           </div>
         )}
 
-        {app.status === "DOCUMENTS_REQUIRED" && (
+        {/* ── Study process: what to do now ─────────────────────────────── */}
+        {study && !isRejected && (
+          <div className="mb-4 space-y-4">
+            {stageIndex === 0 && (
+              <p className="rounded-2xl border border-white/10 px-5 py-4 text-sm leading-relaxed text-white/60">
+                We have your certificate and results. We are checking them and finding the school for you.
+                When your pre-admission is ready, the list of documents to complete will show here.
+              </p>
+            )}
+            {studyDocs && stageIndex >= 1 && stageIndex < 4 && (
+              <RequirementsChecklist
+                applicationId={app.id}
+                docs={studyDocs}
+                uploaded={app.documents.map((d) => ({ type: d.type, name: d.name, url: d.url }))}
+                whatsapp="255672037939"
+              />
+            )}
+            <StageFees
+              applicationId={app.id}
+              applicationType={app.modelType}
+              stages={feeStages}
+              defaultPhone={userPhone?.phone ?? ""}
+              rateLine={rateLine}
+            />
+          </div>
+        )}
+
+        {app.status === "DOCUMENTS_REQUIRED" && !study && (
           <div className="mb-4 rounded-2xl overflow-hidden"
             style={{ background: "rgba(251,146,60,0.07)", border: "1px solid rgba(251,146,60,0.2)" }}>
             <div className="flex items-start gap-3 px-5 py-4">

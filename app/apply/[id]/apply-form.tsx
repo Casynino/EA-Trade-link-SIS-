@@ -6,6 +6,7 @@ import Image from "next/image"
 import { useToast } from "@/components/ui/use-toast"
 import { TYPE_CONFIG } from "@/lib/opp-types"
 import { parseDocs, parseFields, getSubmissionMessage, getTypeNote, type AppField, type RequiredDoc } from "@/lib/application-engine"
+import { FIRST_STEP_DOCS } from "@/lib/study-process"
 import {
   Globe2, ArrowLeft, ArrowRight, CheckCircle2, Loader2,
   User, FileText, Eye, Clock, AlertCircle, ChevronLeft, ChevronRight,
@@ -208,7 +209,10 @@ export function ApplyForm({
   const heroImg = opportunity.imageUrl || FALLBACK_IMAGES[opportunity.type] || FALLBACK_IMAGES.SCHOLARSHIP
 
   const appFields: AppField[]       = parseFields(opportunity.applicationFields, opportunity.type)
-  const requiredDocs: RequiredDoc[] = parseDocs(opportunity.requiredDocuments, opportunity.type)
+  // Study programmes follow EA's process: only the certificate and results
+  // are sent now. The full list comes after the pre-admission.
+  const isStudy = opportunity.type === "SCHOLARSHIP"
+  const requiredDocs: RequiredDoc[] = isStudy ? FIRST_STEP_DOCS : parseDocs(opportunity.requiredDocuments, opportunity.type)
   const typeNote: string | null     = getTypeNote(opportunity.type)
 
   const [step, setStep]           = useState(1)
@@ -232,7 +236,7 @@ export function ApplyForm({
     if (step === 1) return !!core.fullName && !!core.phone && !!core.nationality
     if (step === 2) return appFields.filter((f) => f.required).every((f) => !!(dynValues[f.id] ?? "").trim())
     if (step === 3) return core.docsConfirmed && (requiredDocCount === 0 || uploadedRequiredCount >= requiredDocCount)
-    if (step === 4) return !!core.coverLetter.trim() && core.termsAccepted
+    if (step === 4) return (isStudy || !!core.coverLetter.trim()) && core.termsAccepted
     return true
   }
 
@@ -540,10 +544,11 @@ export function ApplyForm({
                   background: "rgba(96,165,250,0.08)",
                   border: "1px solid rgba(96,165,250,0.18)",
                 }}>
-                  <p className="font-semibold mb-0.5" style={{ color: "#60a5fa" }}>Upload Your Documents</p>
+                  <p className="font-semibold mb-0.5" style={{ color: "#60a5fa" }}>{isStudy ? "Your certificate and results" : "Upload Your Documents"}</p>
                   <p className="text-xs" style={{ color: "rgba(96,165,250,0.7)" }}>
-                    Upload required documents now. You can upload PDF or image files (max 16MB each).
-                    Required documents must be uploaded before you can submit.
+                    {isStudy
+                      ? "This is all we need to start. We check them, confirm your school and send your pre-admission. The other documents come after that. PDF or photo, up to 16MB each."
+                      : "Upload required documents now. You can upload PDF or image files (max 16MB each). Required documents must be uploaded before you can submit."}
                   </p>
                 </div>
 
@@ -639,20 +644,20 @@ export function ApplyForm({
                 <div>
                   <label className="block text-xs font-black uppercase tracking-[0.15em] mb-2" style={{ color: "rgba(212,175,55,0.7)" }}>
                     {opportunity.type === "SCHOLARSHIP"
-                      ? "Personal Statement / Motivation Letter *"
+                      ? "Anything you want us to know (optional)"
                       : "Cover Letter / Why are you interested? *"}
                   </label>
                   <p className="text-xs mb-2" style={{ color: "rgba(255,255,255,0.3)" }}>
                     {opportunity.type === "SCHOLARSHIP"
-                      ? "Briefly explain your goals, why you are a strong candidate, and what you intend to achieve with this scholarship. Do not repeat the program details — focus on yourself."
+                      ? "For example a second choice of course, or the month you want to start. You can leave this empty."
                       : "Explain your interest in this opportunity and what you hope to achieve."}
                   </p>
                   <textarea
                     value={core.coverLetter}
                     onChange={(e) => setC("coverLetter", e.target.value)}
-                    rows={6}
-                    required
-                    placeholder="Write at least 2–3 sentences…"
+                    rows={isStudy ? 3 : 6}
+                    required={!isStudy}
+                    placeholder={isStudy ? "Optional" : "Write at least 2–3 sentences…"}
                     className={`${inputCls} resize-none`}
                     style={inputStyle}
                   />

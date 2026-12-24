@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { quoteStage, settleStageFromPayment } from "@/lib/study-fees"
 import { createDeposit, createOrGetNtzsUser, getDeposit, normalizeTanzaniaPhone, NtzsApiError } from "@/lib/ntzs"
 
 // Cached platform user ID — only one NTZS user is ever created for this platform
@@ -51,10 +52,29 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json()
-    const { applicationId, applicationType, amount, method, provider, phone } = body
+    const { applicationId, applicationType, method, provider, phone } = body
+    const feeStage: string | null = typeof body.feeStage === "string" && body.feeStage ? body.feeStage : null
+    let amount: number = body.amount
 
-    if (!applicationId || !applicationType || !amount || !method) {
+    if (!applicationId || !applicationType || !method || (!feeStage && !amount)) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    }
+
+    // Study fees are paid one stage at a time. The amount is worked out here
+    // from the fee lines and the admin's rates; whatever the browser sent is
+    // ignored.
+    if (feeStage) {
+      if (applicationType !== "application" && applicationType !== "study") {
+        return NextResponse.json({ error: "Invalid application type" }, { status: 400 })
+      }
+      const owner =
+        applicationType === "application"
+          ? await db.application.findFirst({ where: { id: applicationId, userId: session.user.id }, select: { id: true } })
+          : await db.studyApplication.findFirst({ where: { id: applicationId, userId: session.user.id }, select: { id: true } })
+      if (!owner) return NextResponse.json({ error: "Application not found" }, { status: 400 })
+      const quote = await quoteStage(applicationId, applicationType, feeStage)
+      if (!quote.ok) return NextResponse.json({ error: quote.reason }, { status: 400 })
+      amount = quote.totalTzs
     }
 
     if (amount < 500) {
@@ -68,15 +88,17 @@ export async function POST(req: NextRequest) {
     const userId = session.user.id
 
     // Verify the application belongs to this user and has an unpaid fee
-    const appCheck = await verifyApplication(applicationId, applicationType, userId, amount)
-    if (!appCheck.ok) {
-      return NextResponse.json({ error: appCheck.error }, { status: 400 })
+    if (!feeStage) {
+      const appCheck = await verifyApplication(applicationId, applicationType, userId, amount)
+      if (!appCheck.ok) {
+        return NextResponse.json({ error: appCheck.error }, { status: 400 })
+      }
     }
 
     // Check for an existing PENDING payment for this application.
     // If the NTZS deposit has since expired/failed, we clear it and create a fresh one.
     const existing = await db.payment.findFirst({
-      where: { applicationId, applicationType, userId, status: "PENDING" },
+      where: { applicationId, applicationType, userId, status: "PENDING", feeStage },
     })
 
     if (existing?.ntzsDepositId) {
@@ -87,6 +109,7 @@ export async function POST(req: NextRequest) {
         if (ntzsStatus === "completed" || ntzsStatus === "successful" || ntzsStatus === "success" || ntzsStatus === "minted") {
           // Already paid — mark complete and return so the modal shows success
           await db.payment.update({ where: { id: existing.id }, data: { status: "COMPLETED", paidAt: new Date() } })
+          if (existing.feeStage) await settleStageFromPayment(existing)
           return NextResponse.json({ paymentId: existing.id, depositId: existing.ntzsDepositId, status: "COMPLETED" })
         }
 
@@ -136,6 +159,7 @@ export async function POST(req: NextRequest) {
         applicationId,
         applicationType,
         userId,
+        ...(feeStage ? { feeStage } : {}),
         platform: "ea-trade-link",
       },
     })
@@ -153,7 +177,8 @@ export async function POST(req: NextRequest) {
         ntzsDepositId: deposit.id,
         cardUrl: deposit.paymentUrl || null,
         status: "PENDING",
-        description: `${applicationType} application fee`,
+        feeStage,
+        description: feeStage ? `Study fees: ${feeStage === "PRE_ADMISSION" ? "first registration payment" : "second registration, facilitation and visa"}` : `${applicationType} application fee`,
       },
     })
 

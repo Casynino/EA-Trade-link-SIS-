@@ -32,6 +32,7 @@ export default async function AdminExchangePage() {
         <ExchangeRateEditor
           currentRmbToTzs={currentRate?.rmbToTzs ?? 390.5}
           currentTzsToRmb={currentRate?.tzsToRmb ?? 0.00256}
+          currentUsdToTzs={currentRate?.usdToTzs ?? null}
         />
 
         {/* Stats */}

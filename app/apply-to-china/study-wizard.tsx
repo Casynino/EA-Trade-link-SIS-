@@ -35,66 +35,13 @@ interface DocReq {
   hint?: string
 }
 
-function getDocRequirements(degree: string): DocReq[] {
-  const shared: DocReq[] = [
-    { key: "passport",        label: "Passport (min. 12 months validity)",        required: true,  hint: "PDF scan of biodata page" },
-    { key: "physical_exam",   label: "Physical Examination Form",                 required: true,  hint: "Completed by a certified physician" },
-    { key: "police_clearance",label: "Non-Criminal Record Certificate",           required: true },
-    { key: "certificate",     label: "Highest Academic Certificate",              required: true,  hint: "PDF — notarized if possible" },
-    { key: "transcript",      label: "Academic Transcript",                       required: true,  hint: "PDF — all semesters" },
-    { key: "bank_statement",  label: "Bank Statement (min. 50,000 RMB equivalent)",required: true, hint: "Last 3 months" },
-    { key: "photo",           label: "Passport-size Photo",                       required: true,  hint: "White background, recent" },
-    { key: "intro_video",     label: "Self-Introduction Video (2–3 min)",         required: true,  hint: "In English or Chinese" },
-    { key: "esignature",      label: "E-Signature",                              required: true,  hint: "Photo of your signed paper" },
-    { key: "english_cert",    label: "English Proficiency Certificate",           required: false, hint: "IELTS, TOEFL, or equivalent" },
-    { key: "school_form",     label: "School Application Form",                  required: true },
-  ]
-
-  if (degree === "BACHELOR") {
-    return [
-      { key: "app_form",      label: "Main Application Form",                    required: true },
-      ...shared,
-    ]
-  }
-
-  if (degree === "MASTER") {
-    return [
-      { key: "app_form",      label: "Application Form for International Master Students", required: true },
-      ...shared,
-      { key: "personal_stmt", label: "Personal Statement (~600 words)",           required: true,  hint: "In English or Chinese" },
-      { key: "commitment",    label: "Letter of Commitment",                      required: true },
-      { key: "rec_letter_1",  label: "Recommendation Letter 1 (undergraduate supervisor)", required: true },
-      { key: "rec_letter_2",  label: "Recommendation Letter 2 (lecturer)",        required: true },
-    ]
-  }
-
-  if (degree === "PHD") {
-    return [
-      { key: "app_form",      label: "Application Form for International PhD Students", required: true },
-      { key: "passport",      label: "Passport (min. 12 months validity)",        required: true },
-      { key: "physical_exam", label: "Physical Examination Form",                 required: true },
-      { key: "police_clearance",label: "Non-Criminal Record Certificate",         required: true },
-      { key: "masters_cert",  label: "Master's Degree Certificate",               required: true },
-      { key: "masters_trans", label: "Master's Transcript",                       required: true },
-      { key: "bank_statement",label: "Bank Statement (min. 50,000 RMB equivalent)",required: true },
-      { key: "photo",         label: "Passport-size Photo",                       required: true },
-      { key: "intro_video",   label: "Self-Introduction Video (2–3 min)",         required: true },
-      { key: "esignature",    label: "E-Signature",                              required: true },
-      { key: "english_cert",  label: "English Proficiency Certificate",           required: false },
-      { key: "personal_stmt", label: "Personal Statement (~600 words)",           required: true },
-      { key: "commitment",    label: "Letter of Commitment",                      required: true },
-      { key: "rec_letter_1",  label: "Recommendation Letter 1 (Master's supervisor)", required: true },
-      { key: "rec_letter_2",  label: "Recommendation Letter 2 (lecturer)",        required: true },
-    ]
-  }
-
-  // LANGUAGE & SHORT — simplified
+// Every student starts the same way: certificate and results only. The full
+// list (which depends on the programme) is given after the pre-admission; it
+// lives in lib/study-process.ts.
+function getDocRequirements(_degree: string): DocReq[] {
   return [
-    { key: "passport",        label: "Passport (min. 6 months validity)",         required: true },
-    { key: "photo",           label: "Passport-size Photo",                       required: true },
-    { key: "certificate",     label: "Highest Academic Certificate",              required: true },
-    { key: "bank_statement",  label: "Bank Statement",                            required: false },
-    { key: "intro_letter",    label: "Brief Introduction / Letter of Intent",     required: false },
+    { key: "certificate", label: "Certificate (your highest one)", required: true, hint: "PDF or a clear photo" },
+    { key: "transcript",  label: "Results / transcript",           required: true, hint: "PDF or a clear photo" },
   ]
 }
 
@@ -196,7 +143,7 @@ export function StudyWizard({ userId, userEmail, publishedCount = 0 }: {
     if (step === 1) return !!form.degreeLevel
     if (step === 2) return !!form.fullName && !!form.nationality && !!form.phone && !!form.contactEmail && !!form.intendedMajor
     if (step === 3) return !!form.currentEducation
-    if (step === 4) return true // docs optional at this stage
+    if (step === 4) return form.documents.length > 0 && form.documents.every(d => !!d.fileUrl) // certificate and results
     if (step === 5) return certified
     return true
   }
@@ -400,10 +347,10 @@ function Step1({ form, setDegree }: { form: FormData; setDegree: (v: string) => 
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
           className="rounded-xl p-4 text-xs" style={{ background: "rgba(56,189,248,0.06)", border: "1px solid rgba(56,189,248,0.15)" }}>
           <p className="font-semibold mb-1" style={{ color: "#38bdf8" }}>
-            {getDocRequirements(form.degreeLevel).filter(d => d.required).length} required documents
+            You only need your certificate and results to start
           </p>
           <p style={{ color: "rgba(255,255,255,0.45)" }}>
-            You'll review the document checklist in Step 4. Documents can be confirmed now and submitted later.
+            We check them, find the school for you and send your pre-admission. The other documents come after that.
           </p>
         </motion.div>
       )}
@@ -561,8 +508,8 @@ function Step4({ form, docReqs, setDoc, uploadDoc }: {
       <div>
         <h2 className="text-lg font-bold text-white mb-1">Your Documents</h2>
         <p className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
-          Upload the documents you already have. Anything missing can be added later — our team
-          will send you a personalised upload link after reviewing your profile.
+          Upload your certificate and your results. That is all we need to find your school and
+          send your pre-admission. The other documents come after that.
         </p>
       </div>
 
