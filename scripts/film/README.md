@@ -39,3 +39,12 @@ Keep in mind when changing the set:
 - Nothing large passes between the camera and the doors: a lorry on the near road once covered half the sign-in page.
   The shuttle only drives in the far `home` shot; EA's lorry is parked in the warehouse yard.
 - Signs are in English.
+
+## The live city on film (promo videos and the share picture)
+
+`city.mjs` films the site's own live city (`components/scene/city.js`) from any camera, one frame at a time:
+
+    THREE=$PWD/node_modules/three node scripts/film/city.mjs <wide|study|trade|fair|campus|share> <out> [--w 1080 --h 1920 --sec 8 --t0 0 --still k]
+
+The flights are in `city-studio.js`. The picture shown when the site's link is shared, `public/share.jpg` (1200x630),
+is the `share` shot (`--w 2400 --h 1260 --still 0`) with the name and the banner's words set over it.
