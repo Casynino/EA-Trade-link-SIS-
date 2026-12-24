@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client"
+import { unstable_cache } from "next/cache"
 import { db } from "@/lib/db"
 
 /**
@@ -63,6 +64,61 @@ const UNIVERSITY_SELECT = {
   slug: true, name: true, city: true, country: true, logoUrl: true, coverUrl: true,
 } as const
 
+// ── The order programmes are listed in ───────────────────────────────────────
+// Nino, 2026-12-24: a list must not read "Accounting, Accounting, Accounting".
+// Our own featured programmes still come first, then full scholarships (those
+// with a living allowance ahead), then partial, then self-funded. Inside each
+// of those the courses are dealt out like cards: every course name is spread
+// evenly down the list, so a page shows many different courses and schools,
+// and the courses most schools offer come up most often. The order only
+// changes when the catalogue does.
+
+function hash01(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  return (h >>> 0) / 4294967296
+}
+
+const loadOrder = unstable_cache(
+  async (): Promise<string[]> => {
+    const rows = await db.opportunity.findMany({
+      where: { type: STUDY_TYPE, isActive: true },
+      select: { id: true, title: true, isFeatured: true, coverageType: true, livingAllowance: true },
+    })
+    const tiers = new Map<string, Map<string, string[]>>()
+    for (const r of rows) {
+      // "0" sorts before "1": featured, then Full < Partial < none, then with allowance
+      const tier = `${r.isFeatured ? 0 : 1}|${r.coverageType ?? "~"}|${r.livingAllowance ? 0 : 1}`
+      const name = r.title.trim().toLowerCase()
+      const byName = tiers.get(tier) ?? tiers.set(tier, new Map()).get(tier)!
+      const ids = byName.get(name) ?? byName.set(name, []).get(name)!
+      ids.push(r.id)
+    }
+    const out: string[] = []
+    for (const tier of Array.from(tiers.keys()).sort()) {
+      const placed: { id: string; at: number }[] = []
+      for (const [name, ids] of Array.from(tiers.get(tier)!)) {
+        const start = hash01(name)
+        ids
+          .sort((a, b) => hash01(a) - hash01(b) || (a < b ? -1 : 1))
+          .forEach((id, i) => placed.push({ id, at: (i + start) / ids.length }))
+      }
+      placed.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
+      for (const p of placed) out.push(p.id)
+    }
+    return out
+  },
+  ["programme-order-v1"],
+  { revalidate: 300 }
+)
+
+/** Sorts ids into the listing order. A programme added since the order was worked out goes first. */
+async function inListOrder(ids: string[]): Promise<string[]> {
+  const order = await loadOrder()
+  const at = new Map(order.map((id, i) => [id, i]))
+  return ids.sort((a, b) => (at.get(a) ?? -1) - (at.get(b) ?? -1) || (a < b ? -1 : 1))
+}
+
 /**
  * Loads one page of programmes and the filter options that apply to the level
  * being browsed. Filtering, counting and paging all happen in the database.
@@ -101,26 +157,39 @@ export async function fetchPrograms(filters: ProgramFilters) {
   }
   const where: Where = and.length ? { AND: [base, ...and] } : base
 
-  const [programs, total, totalForLevel, schoolCities, looseCities, fieldRows] = await Promise.all([
-    db.opportunity.findMany({
-      where,
-      // Our own featured programmes first, then full scholarships (those
-      // with a living allowance ahead), then partial, then self-funded.
-      // Inside each the courses run A to Z, which also mixes the schools
-      // instead of showing one school's whole list first.
-      orderBy: [
-        { isFeatured: "desc" },
-        { coverageType: { sort: "asc", nulls: "last" } },
-        { livingAllowance: "desc" },
-        { title: "asc" },
-        { deadline: { sort: "asc", nulls: "last" } },
-        { id: "asc" },
-      ],
-      skip: (page - 1) * take,
-      take,
-      include: { university: { select: UNIVERSITY_SELECT } },
-    }),
-    db.opportunity.count({ where }),
+  const include = { university: { select: UNIVERSITY_SELECT } } as const
+
+  // One school's own list stays A to Z: there each course is there once and a
+  // student scans it by name. Every other list is dealt out (see above).
+  const page$ = filters.university
+    ? Promise.all([
+        db.opportunity.findMany({
+          where,
+          orderBy: [
+            { isFeatured: "desc" },
+            { coverageType: { sort: "asc", nulls: "last" } },
+            { livingAllowance: "desc" },
+            { title: "asc" },
+            { deadline: { sort: "asc", nulls: "last" } },
+            { id: "asc" },
+          ],
+          skip: (page - 1) * take,
+          take,
+          include,
+        }),
+        db.opportunity.count({ where }),
+      ])
+    : (async () => {
+        const found = await db.opportunity.findMany({ where, select: { id: true } })
+        const ids = (await inListOrder(found.map((r) => r.id))).slice((page - 1) * take, page * take)
+        const rows = await db.opportunity.findMany({ where: { id: { in: ids } }, include })
+        const byId = new Map(rows.map((r) => [r.id, r]))
+        const inOrder = ids.map((id) => byId.get(id)).filter((r): r is (typeof rows)[number] => Boolean(r))
+        return [inOrder, found.length] as const
+      })()
+
+  const [[programs, total], totalForLevel, schoolCities, looseCities, fieldRows] = await Promise.all([
+    page$,
     and.length ? db.opportunity.count({ where: base }) : Promise.resolve(-1),
     db.university.findMany({
       where: { opportunities: { some: base } },
