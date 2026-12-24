@@ -3,14 +3,14 @@ import Image from "next/image"
 import { levelLabel } from "@/lib/study-levels"
 import { parseFinancialModel } from "@/lib/financial-model"
 
-// Pictures for a programme whose school has no photo of its own: African students,
-// campuses, libraries, lecture halls. A list hands them out in turn so no two cards in it show the same picture
-// (Nino, 2026-12-24: "why use the same pic").
+// The pictures programme cards use: African students, campuses, libraries, lecture halls. A list
+// hands them out in turn, so no two cards in it show the same one (Nino, 2026-12-24: "why use the
+// same pic"). The school's own catalogue photo is NOT used here: many are a dormitory room or a
+// cupboard ("you can't use a cabinet as a picture there, this is all about universities").
 const PICTURES = [
   "https://images.unsplash.com/photo-1531482615713-2afd69097998?w=900&auto=format&fit=crop&q=80",
   "https://images.unsplash.com/photo-1568792923760-d70635a89fdc?w=900&auto=format&fit=crop&q=80",
   "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=900&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=900&auto=format&fit=crop&q=80",
   "https://images.unsplash.com/photo-1562774053-701939374585?w=900&auto=format&fit=crop&q=80",
   "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=900&auto=format&fit=crop&q=80",
   "https://images.unsplash.com/photo-1529390079861-591de354faf5?w=900&auto=format&fit=crop&q=80",
@@ -29,20 +29,9 @@ const PICTURES = [
   "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=900&auto=format&fit=crop&q=80",
 ]
 
-type Pictured = { id: string; university?: { coverUrl?: string | null } | null }
-
-/** One picture per programme of a list, none used twice: the school's own photo first. */
-export function programPictures(list: Pictured[]): string[] {
-  const used = new Set<string>()
-  let next = 0
-  return list.map((opp) => {
-    const own = opp.university?.coverUrl
-    if (own && !used.has(own)) {
-      used.add(own)
-      return own
-    }
-    return PICTURES[next++ % PICTURES.length]
-  })
+/** One picture per programme of a list, none used twice until the set runs out. */
+export function programPictures(list: unknown[]): string[] {
+  return list.map((_, i) => PICTURES[i % PICTURES.length])
 }
 
 export interface ProgramCardProps {
@@ -84,8 +73,7 @@ function closingWords(deadline?: Date | null): string | null {
 
 /** A programme in any list: photo, name, where, and what it costs you. */
 export function ProgramCard({ opp, picture }: ProgramCardProps) {
-  // The school's photo or a study picture, never the programme's poster (Nino, 2026-12-24)
-  const img = picture ?? opp.university?.coverUrl ?? PICTURES[opp.id.length % PICTURES.length]
+  const img = picture ?? PICTURES[opp.id.length % PICTURES.length]
   // Photos kept on a partner's own server are shown as they are, not resized by us.
   const direct = !/images\.unsplash\.com|blob\.vercel-storage\.com|utfs\.io|ufs\.sh|uploadthing\.com/.test(img)
   const school = opp.university?.name ?? opp.organization
