@@ -26,8 +26,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </Link>
         </header>
         <main className="flex flex-1 flex-col items-center px-5 pb-5 pt-[2svh] sm:px-10 sm:pb-8 sm:pt-[3svh]">
-          <Link href="/" aria-label="EA Trade Link home" className="site-rise mb-4">
-            <Wordmark className="!h-12" />
+          <Link href="/" aria-label="EA Trade Link home" className="site-rise mb-6">
+            <Wordmark className="!h-[3.75rem]" />
           </Link>
           {children}
         </main>

@@ -20,10 +20,15 @@ const LINKS = [
  * Link"). Nino, 2026-12-24: the words only, no round link icon and no
  * "Company Limited". The browser tab icon is the letters "EA" on navy.
  */
-export function Wordmark({ className = "" }: { className?: string }) {
-  return (
+export function Wordmark({ className = "", short = false }: { className?: string; short?: boolean }) {
+  // `short`: the letters "EA" alone, for the site's header (Nino, 2026-12-24: the full name up there
+  // "is not well, just put EA").
+  return short ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/words-light.png" alt="EA Trade Link" width={359} height={150} className={`block h-9 w-auto ${className}`} />
+    <img src="/brand/ea-light.png" alt="EA Trade Link" width={192} height={96} className={`block h-7 w-auto ${className}`} />
+  ) : (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/brand/words-light.png" alt="EA Trade Link" width={341} height={180} className={`block h-11 w-auto ${className}`} />
   )
 }
 
@@ -76,7 +81,7 @@ export function PublicNav({ overHero = false }: { overHero?: boolean }) {
     >
       <div className="site-wrap flex h-[60px] items-center justify-between gap-4">
         <Link href="/" aria-label="EA Trade Link home">
-          <Wordmark />
+          <Wordmark short />
         </Link>
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">

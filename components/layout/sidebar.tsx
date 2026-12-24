@@ -101,7 +101,7 @@ export function Sidebar({ accountType, userName, userRole }: SidebarProps) {
     <div className="flex h-full min-h-0 flex-col">
       <Link href="/" aria-label="EA Trade Link home" className={cn("mx-4 mb-2 mt-5 block self-start rounded-md", FOCUS)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/words-light.png" alt="EA Trade Link" className="block h-9 w-auto" />
+        <img src="/brand/words-light.png" alt="EA Trade Link" className="block h-11 w-auto" />
       </Link>
 
       {/* The search is a line, not a box */}
