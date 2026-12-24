@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { STUDY_LEVELS } from "@/lib/study-levels"
 import { useRouter } from "next/navigation"
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2, Plus, Trash2, Save } from "lucide-react"
@@ -30,7 +31,9 @@ function fmt(d: unknown) {
   return isNaN(dt.getTime()) ? "" : dt.toISOString().split("T")[0]
 }
 
-export function EditOpportunityForm({ opp }: { opp: Record<string, unknown> }) {
+type UniversityOption = { id: string; name: string; city: string }
+
+export function EditOpportunityForm({ opp, universities }: { opp: Record<string, unknown>; universities: UniversityOption[] }) {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
@@ -105,6 +108,7 @@ export function EditOpportunityForm({ opp }: { opp: Record<string, unknown> }) {
       financialModel:    JSON.stringify(financialModel),
       isFeatured:     featured,
       isActive:       active,
+      universityId:   fd.get("universityId") || null,
       degreeLevel:    fd.get("degreeLevel") || null,
       fieldOfStudy:   fd.get("fieldOfStudy") || null,
       minGpa:         fd.get("minGpa") ? parseFloat(fd.get("minGpa") as string) : null,
@@ -236,8 +240,29 @@ export function EditOpportunityForm({ opp }: { opp: Record<string, unknown> }) {
         <div style={S.card} className="space-y-4">
           <p style={S.section}>Scholarship Details</p>
           <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="universityId" style={S.label}>University</label>
+              <select id="universityId" name="universityId" defaultValue={String(opp.universityId ?? "")} style={S.input} className="w-full px-3 py-2 text-sm outline-none">
+                <option value="" style={{ background: "#0a1026" }}>— Not linked to a school —</option>
+                {universities.map((u) => (
+                  <option key={u.id} value={u.id} style={{ background: "#0a1026" }}>{u.name} · {u.city}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="degreeLevel" style={S.label}>Degree Level</label>
+              <select id="degreeLevel" name="degreeLevel" defaultValue={String(opp.degreeLevel ?? "")} style={S.input} className="w-full px-3 py-2 text-sm outline-none">
+                <option value="" style={{ background: "#0a1026" }}>— Choose a level —</option>
+                {STUDY_LEVELS.map((l) => (
+                  <option key={l.value} value={l.value} style={{ background: "#0a1026" }}>{l.label}</option>
+                ))}
+                {/* Keep a non-standard saved value selectable so opening the form never changes it. */}
+                {Boolean(opp.degreeLevel) && !STUDY_LEVELS.some((l) => l.value === opp.degreeLevel) && (
+                  <option value={String(opp.degreeLevel)} style={{ background: "#0a1026" }}>{String(opp.degreeLevel)}</option>
+                )}
+              </select>
+            </div>
             {[
-              { id: "degreeLevel", label: "Degree Level", placeholder: "BACHELOR / MASTER / PHD" },
               { id: "fieldOfStudy", label: "Field of Study" },
               { id: "minGpa", label: "Min. GPA", placeholder: "3.0" },
               { id: "coverageType", label: "Coverage", placeholder: "Full / Partial" },

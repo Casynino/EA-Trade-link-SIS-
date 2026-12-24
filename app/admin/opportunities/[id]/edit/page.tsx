@@ -17,6 +17,12 @@ export default async function EditOpportunityPage({ params }: { params: Promise<
   const opp = await db.opportunity.findUnique({ where: { id } })
   if (!opp) notFound()
 
+  const universities = await db.university.findMany({
+    where: { isActive: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, city: true },
+  })
+
   return (
     <div className="ea-page max-w-3xl">
       <div className="mb-6">
@@ -31,7 +37,7 @@ export default async function EditOpportunityPage({ params }: { params: Promise<
         <p className="ea-page-sub text-sm truncate max-w-xl">{opp.title}</p>
       </div>
 
-      <EditOpportunityForm opp={opp as Record<string, unknown>} />
+      <EditOpportunityForm opp={opp as Record<string, unknown>} universities={universities} />
     </div>
   )
 }

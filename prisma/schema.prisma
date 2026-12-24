@@ -139,11 +139,50 @@ model Opportunity {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  // Optional link to a partner university. `organization` stays the display
+  // name so nothing existing breaks; this only adds the richer school profile
+  // (logo, cover photo, about) once an admin has created one.
+  universityId     String?
+  university       University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+
   applications Application[]
   // Study applications an admin has matched to this opportunity (Flow A)
   matchedStudyApplications StudyApplication[]
 
+  @@index([universityId])
+  @@index([type, isActive])
+  @@index([degreeLevel])
   @@map("opportunities")
+}
+
+// --- Universities ------------------------------------------------------------
+// Partner schools in China. Admin-managed. Gives each school a public profile
+// page that lists every programme attached to it.
+
+model University {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  chineseName  String?
+  city         String
+  province     String?
+  about        String?
+  logoUrl      String?
+  coverUrl     String?
+  website      String?
+  foundedYear  Int?
+  ranking      Int?     // national ranking, lower = better
+  studentCount Int?
+  isFeatured   Boolean  @default(false)
+  isActive     Boolean  @default(true)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  opportunities Opportunity[]
+
+  @@index([isActive, isFeatured])
+  @@map("universities")
 }
 
 // ─── Applications ─────────────────────────────────────────────────────────────

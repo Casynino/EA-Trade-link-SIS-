@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     jobType, salary, contractDuration,
     eventDates, venue, registrationFee,
     visitDuration, groupSizeMax,
-    requiredDocuments, applicationFields, financialModel,
+    requiredDocuments, applicationFields, financialModel, universityId,
   } = body
 
   if (!type || !title || !organization || !description) {
@@ -41,6 +41,7 @@ export async function POST(req: Request) {
       financialModel:    financialModel    ?? "{}",
       isFeatured: isFeatured ?? false,
       createdBy: createdBy ?? null,
+      universityId: universityId || null,
       degreeLevel, fieldOfStudy,
       minGpa: minGpa ?? null,
       coverageType,

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { STUDY_LEVELS } from "@/lib/study-levels"
 import { useRouter } from "next/navigation"
 import { useToast } from "@/components/ui/use-toast"
 import { ImageUploadField } from "@/components/ui/image-upload-field"
@@ -20,7 +21,9 @@ const AUDIENCES = [
   { value: "ALL",        label: "Everyone" },
 ]
 
-export function NewOpportunityForm({ adminId }: { adminId: string }) {
+type UniversityOption = { id: string; name: string; city: string }
+
+export function NewOpportunityForm({ adminId, universities }: { adminId: string; universities: UniversityOption[] }) {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
@@ -76,6 +79,7 @@ export function NewOpportunityForm({ adminId }: { adminId: string }) {
       financialModel:    JSON.stringify(financialModel),
       isFeatured:     featured,
       createdBy:      adminId,
+      universityId:   fd.get("universityId") || undefined,
       degreeLevel:    fd.get("degreeLevel") || undefined,
       fieldOfStudy:   fd.get("fieldOfStudy") || undefined,
       minGpa:         fd.get("minGpa") ? parseFloat(fd.get("minGpa") as string) : undefined,
@@ -203,7 +207,24 @@ export function NewOpportunityForm({ adminId }: { adminId: string }) {
         <div style={S.card} className="space-y-4">
           <p style={S.section}>Scholarship Details</p>
           <div className="grid grid-cols-2 gap-3">
-            <DField id="degreeLevel" label="Degree Level" placeholder="BACHELOR / MASTER / PHD" />
+            <div>
+              <label htmlFor="universityId" style={S.label}>University</label>
+              <select id="universityId" name="universityId" defaultValue="" style={S.input} className="w-full px-3 py-2 text-sm outline-none">
+                <option value="" style={{ background: "#0a1026" }}>— Not linked to a school —</option>
+                {universities.map((u) => (
+                  <option key={u.id} value={u.id} style={{ background: "#0a1026" }}>{u.name} · {u.city}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="degreeLevel" style={S.label}>Degree Level</label>
+              <select id="degreeLevel" name="degreeLevel" defaultValue="" style={S.input} className="w-full px-3 py-2 text-sm outline-none">
+                <option value="" style={{ background: "#0a1026" }}>— Choose a level —</option>
+                {STUDY_LEVELS.map((l) => (
+                  <option key={l.value} value={l.value} style={{ background: "#0a1026" }}>{l.label}</option>
+                ))}
+              </select>
+            </div>
             <DField id="fieldOfStudy" label="Field of Study" />
             <DField id="minGpa" label="Min. GPA" placeholder="3.0" />
             <DField id="coverageType" label="Coverage" placeholder="Full / Partial" />

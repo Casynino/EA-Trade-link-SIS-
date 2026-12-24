@@ -7,13 +7,19 @@ import { NextResponse } from "next/server"
 const MAINTENANCE_MODE = false
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Fully public — no auth ever required
+// Fully public — no auth ever required.
+// The browse pages are deliberately open: a student must be able to see the
+// universities, programmes and scholarships before creating an account.
 const FULLY_PUBLIC = [
   "/",
   "/login",
   "/register",
   "/start",
   "/opportunities",
+  "/programs",
+  "/universities",
+  "/scholarships",
+  "/business",
   "/auth/student/login",
   "/auth/student/register",
   "/auth/business/login",
@@ -21,14 +27,16 @@ const FULLY_PUBLIC = [
 ]
 
 // Browsable unauthenticated but role-gated for authenticated users
-const STUDENT_ONLY_PATHS  = ["/scholarships", "/apply-to-china"]
+const STUDENT_ONLY_PATHS  = ["/apply-to-china"]
 const BUSINESS_ONLY_PATHS = ["/apply-visa", "/factory-visits", "/sourcing", "/visa", "/canton-fair"]
 
 // Application FORMS. An account is REQUIRED before these can be opened at all —
 // a guest must never be able to fill one in and only hit a wall at submit time.
 // Each entry names where to send a guest to create an account.
 const REQUIRES_ACCOUNT: { path: string; register: string }[] = [
-  { path: "/apply-to-china", register: "/auth/student/register" },
+  { path: "/apply-to-china",      register: "/auth/student/register" },
+  { path: "/apply",               register: "/auth/student/register" },
+  { path: "/scholarships/apply",  register: "/auth/student/register" },
 ]
 
 function getAccountType(userTypes?: string, role?: string): string {
@@ -53,20 +61,15 @@ export default auth((req) => {
     return NextResponse.next()
   }
 
-  // 1. Always allow fully public routes
-  if (FULLY_PUBLIC.some(p => pathname === p || pathname.startsWith(p + "/"))) {
-    return NextResponse.next()
-  }
-
-  // 2. API routes handle their own auth
+  // 1. API routes handle their own auth
   if (pathname.startsWith("/api/")) {
     return NextResponse.next()
   }
 
-  // 3. Unauthenticated → send them to create an account / sign in
+  // 2. Application FORMS require an account before they can be opened at all.
+  //    Checked before the public allowance below, because a public prefix such
+  //    as /scholarships must not drag /scholarships/apply public with it.
   if (!isAuthenticated) {
-    // Application forms always require an account first — checked BEFORE the
-    // marketing-page allowance below, which would otherwise let guests in.
     const formGate = REQUIRES_ACCOUNT.find(
       r => pathname === r.path || pathname.startsWith(r.path + "/"),
     )
@@ -75,7 +78,15 @@ export default auth((req) => {
       registerUrl.searchParams.set("redirect", pathname)
       return NextResponse.redirect(registerUrl)
     }
+  }
 
+  // 3. Always allow fully public routes
+  if (FULLY_PUBLIC.some(p => pathname === p || pathname.startsWith(p + "/"))) {
+    return NextResponse.next()
+  }
+
+  // 4. Unauthenticated → send them to create an account / sign in
+  if (!isAuthenticated) {
     // Let unauthenticated users browse role-specific marketing pages
     const browseOk = [...STUDENT_ONLY_PATHS, ...BUSINESS_ONLY_PATHS]
     if (browseOk.some(p => pathname === p || pathname.startsWith(p + "/"))) {
@@ -92,22 +103,22 @@ export default auth((req) => {
     req.auth?.user?.role as string | undefined,
   )
 
-  // 4. Admins pass through everywhere
+  // 5. Admins pass through everywhere
   if (accountType === "ADMIN") return NextResponse.next()
 
-  // 5. Non-admins cannot access admin panel
+  // 6. Non-admins cannot access admin panel
   if (pathname.startsWith("/admin")) {
     return NextResponse.redirect(new URL("/dashboard", req.url))
   }
 
-  // 6. Business users cannot access student-only pages
+  // 7. Business users cannot access student-only pages
   if (accountType === "BUSINESS") {
     if (STUDENT_ONLY_PATHS.some(p => pathname === p || pathname.startsWith(p + "/"))) {
       return NextResponse.redirect(new URL("/dashboard", req.url))
     }
   }
 
-  // 7. Student users cannot access business-only pages
+  // 8. Student users cannot access business-only pages
   if (accountType === "STUDENT") {
     if (BUSINESS_ONLY_PATHS.some(p => pathname === p || pathname.startsWith(p + "/"))) {
       return NextResponse.redirect(new URL("/dashboard", req.url))

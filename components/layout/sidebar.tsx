@@ -6,7 +6,7 @@ import {
   LayoutDashboard, ArrowLeftRight, User, Shield, Users,
   BarChart3, ChevronLeft, ChevronRight, FileText, Globe2, Plus,
   GraduationCap, Factory, Calendar, Plane, Search,
-  Building2, Sparkles, CreditCard, Lightbulb, Briefcase, Layers,
+  Building2, Send, CreditCard, Lightbulb, Briefcase, Layers,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useState } from "react"
@@ -16,7 +16,7 @@ import { useState } from "react"
 const studentNav = [
   { href: "/dashboard",               label: "Overview",                  icon: LayoutDashboard },
   { section: "Study in China" },
-  { href: "/apply-to-china",          label: "Apply to Study in China",   icon: Sparkles },
+  { href: "/apply-to-china",          label: "Apply to Study in China",   icon: Send },
   { href: "/scholarships",            label: "Scholarship Opportunities", icon: GraduationCap },
   { section: "My Applications" },
   { href: "/dashboard/applications",  label: "My Applications",           icon: FileText },
@@ -46,6 +46,7 @@ const adminNav = [
   { section: "Scholarships & Programs" },
   { href: "/admin/scholarships",           label: "All Programs",       icon: GraduationCap },
   { href: "/admin/scholarships/new",       label: "Create Program",     icon: Plus },
+  { href: "/admin/universities",           label: "Universities",       icon: Building2 },
   { section: "Opportunities" },
   { href: "/admin/opportunities",          label: "All Opportunities",  icon: Globe2 },
   { href: "/admin/opportunities/new",      label: "Create New",         icon: Plus },
@@ -144,7 +145,7 @@ export function Sidebar({ accountType, userName, userRole }: SidebarProps) {
           <Link href="/"
             className="flex items-center gap-2 rounded-lg border border-dashed border-white/10 px-3 py-2 text-[11px] text-white/38 hover:border-[#D4AF37]/40 hover:text-[#D4AF37]/80 transition-colors"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <Search className="h-3.5 w-3.5 shrink-0" />
             Browse Opportunities
           </Link>
         </div>
