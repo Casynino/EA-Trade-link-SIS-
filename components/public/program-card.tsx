@@ -50,7 +50,8 @@ function closingWords(deadline?: Date | null): string | null {
 
 /** A programme in any list: photo, name, where, and what it costs you. */
 export function ProgramCard({ opp }: ProgramCardProps) {
-  const img = opp.imageUrl || opp.university?.coverUrl || LEVEL_IMAGE[opp.degreeLevel ?? ""] || DEFAULT_IMAGE
+  // The school's photo, never the programme's poster (Nino, 2026-12-24: no banner-like pictures)
+  const img = opp.university?.coverUrl || LEVEL_IMAGE[opp.degreeLevel ?? ""] || DEFAULT_IMAGE
   // Photos kept on a partner's own server are shown as they are, not resized by us.
   const direct = !/images\.unsplash\.com|blob\.vercel-storage\.com|utfs\.io|ufs\.sh|uploadthing\.com/.test(img)
   const school = opp.university?.name ?? opp.organization

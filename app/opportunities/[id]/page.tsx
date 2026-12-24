@@ -50,6 +50,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
 
   const cfg = TYPE_CONFIG[opp.type] ?? TYPE_CONFIG.SCHOLARSHIP
   const isStudy = opp.type === "SCHOLARSHIP"
+  const picture = isStudy ? null : opp.imageUrl
   // The programme's own document list when it has one, else the usual list for its type.
   let ownDocs: string[] = []
   try {
@@ -212,14 +213,16 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
         </aside>
 
         <div className="min-w-0 lg:order-1">
-          {opp.imageUrl && (
+          {/* A study programme shows no poster: every programme page reads the same, in rows
+              (Nino, 2026-12-24). The uploaded poster stays stored; it is only not drawn here. */}
+          {picture && (
             <div className="site-photo mb-8 mt-8 max-w-2xl lg:mt-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={opp.imageUrl} alt="" className="block h-auto w-full" />
+              <img src={picture} alt="" className="block h-auto w-full" />
             </div>
           )}
 
-          <div className={`site-dim max-w-2xl space-y-4 whitespace-pre-line text-[15.5px] leading-relaxed ${opp.imageUrl ? "" : "mt-8 lg:mt-0"}`}>
+          <div className={`site-dim max-w-2xl space-y-4 whitespace-pre-line text-[15.5px] leading-relaxed ${picture ? "" : "mt-8 lg:mt-0"}`}>
             {opp.description.split(/\n{2,}/).map((para, i) => (
               <p key={i}>{para.trim()}</p>
             ))}

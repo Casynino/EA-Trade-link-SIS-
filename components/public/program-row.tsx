@@ -37,7 +37,8 @@ export function ProgramRow({ opp, showLevel = true }: { opp: RowOpp; showLevel?:
   const school = opp.university?.name ?? opp.organization
   const place = opp.university ? `${opp.university.city}, ${opp.university.country}` : opp.location
   const funding = fundingWords(opp)
-  const mark = opp.imageUrl || opp.university?.logoUrl
+  // The school's logo, never the programme's poster: every row looks the same (Nino, 2026-12-24)
+  const mark = opp.university?.logoUrl
   const bits = [
     showLevel ? levelLabel(opp.degreeLevel) : null,
     firstTag(opp.tags),
@@ -59,7 +60,7 @@ export function ProgramRow({ opp, showLevel = true }: { opp: RowOpp; showLevel?:
               src={mark}
               alt=""
               loading="lazy"
-              className={opp.imageUrl ? "h-full w-full object-cover" : "h-full w-full object-contain p-1"}
+              className="h-full w-full object-contain p-1"
             />
           ) : (
             school.slice(0, 1)
