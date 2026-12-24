@@ -20,13 +20,16 @@ const LINKS = [
  * Link"). Nino, 2026-12-24: the words only, no round link icon and no
  * "Company Limited". The browser tab icon is the letters "EA" on navy.
  */
-export function Wordmark({ className = "", short = false }: { className?: string; short?: boolean }) {
-  // `short`: the letters "EA" alone, for the site's header (Nino, 2026-12-24: the full name up there
-  // "is not well, just put EA").
-  return short ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/ea-light.png" alt="EA Trade Link" width={192} height={96} className={`block h-7 w-auto ${className}`} />
-  ) : (
+export function Wordmark({ className = "", plain = false }: { className?: string; plain?: boolean }) {
+  // `plain`: the name written in the site's own type, for the header only. Nino, 2026-12-24: the logo
+  // up there was too big ("it can be as words as before, for here only").
+  if (plain) return (
+    <span className={`whitespace-nowrap text-[17px] font-extrabold tracking-tight ${className}`}
+      style={{ fontFamily: "var(--font-archivo), ui-sans-serif, system-ui, sans-serif" }}>
+      EA Trade Link<span className="site-dot">.</span>
+    </span>
+  )
+  return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src="/brand/words-light.png" alt="EA Trade Link" width={341} height={180} className={`block h-11 w-auto ${className}`} />
   )
@@ -81,7 +84,7 @@ export function PublicNav({ overHero = false }: { overHero?: boolean }) {
     >
       <div className="site-wrap flex h-[60px] items-center justify-between gap-4">
         <Link href="/" aria-label="EA Trade Link home">
-          <Wordmark short />
+          <Wordmark plain />
         </Link>
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
