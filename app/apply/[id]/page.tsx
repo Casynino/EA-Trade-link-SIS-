@@ -4,6 +4,7 @@ import { redirect, notFound } from "next/navigation"
 import { ApplyForm } from "./apply-form"
 import { WrongRoleBlock } from "@/components/wrong-role-block"
 import { canApplyForOpp, requiredRoleForOpp } from "@/lib/opp-access"
+import { PublicShell } from "@/components/public/public-shell"
 
 export const dynamic = "force-dynamic"
 
@@ -34,5 +35,9 @@ export default async function ApplyPage({
     )
   }
 
-  return <ApplyForm opportunity={opp} userId={session.user.id} userName={session.user.name ?? undefined} />
+  return (
+    <PublicShell>
+      <ApplyForm opportunity={opp} userId={session.user.id} userName={session.user.name ?? undefined} />
+    </PublicShell>
+  )
 }

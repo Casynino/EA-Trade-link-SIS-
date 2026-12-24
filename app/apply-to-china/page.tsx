@@ -3,6 +3,7 @@ import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
 import { StudyWizard } from "./study-wizard"
 import { WrongRoleBlock } from "@/components/wrong-role-block"
+import { PublicShell } from "@/components/public/public-shell"
 
 export const dynamic = "force-dynamic"
 
@@ -23,7 +24,7 @@ export default async function StudyInChinaPage() {
   // never be able to fill in the wizard and only hit a wall at submit time —
   // they are sent to registration first and returned here afterwards.
   if (!session?.user?.id) {
-    redirect(`/auth/student/register?redirect=${encodeURIComponent("/apply-to-china")}`)
+    redirect(`/register?type=student&redirect=${encodeURIComponent("/apply-to-china")}`)
   }
 
   // Block business users — they cannot apply to student programmes
@@ -47,10 +48,12 @@ export default async function StudyInChinaPage() {
   })
 
   return (
-    <StudyWizard
-      userId={session?.user?.id ?? null}
-      userEmail={session?.user?.email ?? null}
-      publishedCount={publishedCount}
-    />
+    <PublicShell>
+      <StudyWizard
+        userId={session?.user?.id ?? null}
+        userEmail={session?.user?.email ?? null}
+        publishedCount={publishedCount}
+      />
+    </PublicShell>
   )
 }

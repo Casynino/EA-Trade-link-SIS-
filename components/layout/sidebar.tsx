@@ -70,8 +70,13 @@ export function Sidebar({ accountType, userName, userRole }: SidebarProps) {
       <div className="flex min-h-0 flex-1 flex-col rounded-[22px] border border-white/[0.1] bg-[#0b1126]/55 backdrop-blur-xl">
         {/* Name and fold */}
         <div className={cn("flex items-center gap-2 px-4 pb-3 pt-4", rail && "flex-col px-2")}>
-          <Link href="/" className={cn("min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-white", rail && "flex-none")} style={{ fontFamily: "var(--font-archivo), ui-sans-serif, system-ui" }}>
-            {rail ? "EA" : "EA Trade Link"}<span className="text-[#d4af37]">.</span>
+          <Link href="/" aria-label="EA Trade Link home" className={cn("min-w-0 flex-1", rail && "flex-none")}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={rail ? "/brand/mark.png" : "/brand/logo-light.png"}
+              alt="EA Trade Link"
+              className={cn("block w-auto", rail ? "h-9" : "h-8")}
+            />
           </Link>
           <button
             onClick={() => fold(!rail)}

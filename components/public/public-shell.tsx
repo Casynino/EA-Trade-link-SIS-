@@ -61,10 +61,10 @@ export function PublicEmpty({
   children?: React.ReactNode
 }) {
   return (
-    <div className="site-panel px-6 py-10 text-center">
-      <h2 className="text-[17px] font-semibold">{title}</h2>
-      <p className="site-dim mx-auto mt-2 max-w-sm text-[14px] leading-relaxed">{text}</p>
-      {children && <div className="mt-6 flex flex-wrap items-center justify-center gap-3">{children}</div>}
+    <div className="site-rule site-line py-9">
+      <h2 className="site-h2">{title}</h2>
+      <p className="site-dim mt-2 max-w-md text-[15px] leading-relaxed">{text}</p>
+      {children && <div className="mt-6 flex flex-wrap items-center gap-3">{children}</div>}
     </div>
   )
 }

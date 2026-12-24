@@ -3,28 +3,17 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { motion, AnimatePresence } from "framer-motion"
-import { PageBackground } from "@/components/ui/page-background"
-import {
-  GraduationCap, ArrowRight, ArrowLeft, CheckCircle2, Globe2,
-  User, BookOpen, FileText, ChevronRight, Upload, AlertCircle,
-} from "lucide-react"
+import { ArrowLeft, ArrowRight, Check } from "lucide-react"
+import { Agree, StepHead, TextField, UploadRow, formField, formLabel } from "@/components/public/form"
 
-// ── Step definitions ───────────────────────────────────────────────────────────
-const STEPS = [
-  { id: 1, label: "Program",   icon: GraduationCap },
-  { id: 2, label: "Personal",  icon: User },
-  { id: 3, label: "Academic",  icon: BookOpen },
-  { id: 4, label: "Documents", icon: FileText },
-  { id: 5, label: "Review",    icon: CheckCircle2 },
-]
+const STEPS = 5
 
 const DEGREE_OPTIONS = [
-  { value: "BACHELOR",  label: "Bachelor's Degree",      icon: "🎓", desc: "3–4 year undergraduate programs" },
-  { value: "MASTER",    label: "Master's Degree",         icon: "🏅", desc: "2–3 year postgraduate programs" },
-  { value: "PHD",       label: "PhD / Doctorate",         icon: "🔬", desc: "Research doctorate programs" },
-  { value: "LANGUAGE",  label: "Chinese Language Program",icon: "🇨🇳", desc: "Mandarin language programs" },
-  { value: "SHORT",     label: "Short Program",           icon: "📅", desc: "Semester or summer programs" },
+  { value: "BACHELOR", label: "Bachelor", desc: "First degree, 3 to 4 years" },
+  { value: "MASTER",   label: "Masters", desc: "After a first degree, 2 to 3 years" },
+  { value: "PHD",      label: "PhD", desc: "Research doctorate" },
+  { value: "LANGUAGE", label: "Chinese language", desc: "Mandarin language programmes" },
+  { value: "SHORT",    label: "Short programme", desc: "One semester or a summer" },
 ]
 
 // Dynamic document requirements per degree level
@@ -153,7 +142,7 @@ export function StudyWizard({ userId, userEmail, publishedCount = 0 }: {
     // Defence in depth: /apply-to-china already redirects guests to registration
     // before this component ever renders, and the API rejects guests with 401.
     if (!userId) {
-      router.push(`/auth/student/register?redirect=${encodeURIComponent("/apply-to-china")}`)
+      router.push(`/register?type=student&redirect=${encodeURIComponent("/apply-to-china")}`)
       return
     }
     setSubmitting(true)
@@ -183,601 +172,362 @@ export function StudyWizard({ userId, userEmail, publishedCount = 0 }: {
     }
   }
 
-  if (submitted) return <SuccessScreen degree={form.degreeLevel} />
+  if (submitted) return <SuccessScreen />
 
   const docReqs = form.degreeLevel ? getDocRequirements(form.degreeLevel) : []
+  const str = set as (k: string, v: string) => void
+  const titles = [
+    { title: "What do you want to study", hint: "Choose the level. You do not need to choose a school: we check your results and match you to a school and a scholarship." },
+    { title: "About you", hint: "Fill it in as it is written in your passport." },
+    { title: "Your education", hint: "This helps us match you to schools and scholarships you qualify for." },
+    { title: "Certificate and results", hint: "That is all we need to find your school and send your pre-admission. The other documents come after that." },
+    { title: "Check and send", hint: "A last look before your application goes to our team." },
+  ]
 
   return (
-    <div className="min-h-screen relative" style={{ background: "#05091a" }}>
-      <PageBackground />
-      <div className="relative z-10">
-        {/* Nav */}
-        <nav className="sticky top-0 z-50"
-          style={{ background: "rgba(5,9,26,0.88)", borderBottom: "1px solid rgba(255,255,255,0.07)", backdropFilter: "blur(18px)" }}>
-          <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-3.5">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl" style={{ background: "linear-gradient(135deg,#C8102E,#0F2557)" }}>
-                <Globe2 className="h-4 w-4 text-white" />
-              </div>
-              <span className="font-bold text-white text-sm">EA Trade Link</span>
-            </Link>
-            <Link href="/" className="text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>Back to home</Link>
-          </div>
-        </nav>
+    <div className="site-wrap site-form pb-6 pt-8 sm:pt-12">
+      <div className="max-w-xl">
+        <p className="site-gold text-[13.5px] font-medium">Study application</p>
+        <div className="mt-5">
+          <StepHead step={step} total={STEPS} title={titles[step - 1].title} hint={titles[step - 1].hint} />
+        </div>
 
-        <div className="mx-auto max-w-2xl px-6 py-10">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl mb-4"
-              style={{ background: "rgba(56,189,248,0.12)", border: "1px solid rgba(56,189,248,0.2)" }}>
-              <GraduationCap className="h-7 w-7" style={{ color: "#38bdf8" }} />
-            </div>
-            <h1 className="text-2xl font-black text-white mb-2">Apply to Study in China</h1>
-            <p className="text-sm max-w-md mx-auto" style={{ color: "rgba(255,255,255,0.45)" }}>
-              Submit your academic profile once. Our experts review it, assess your eligibility,
-              and match you to the scholarship and university that fit you best — you don&apos;t
-              need to choose a programme yourself.
-            </p>
-            {publishedCount > 0 && (
-              <p className="mt-3 text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>
-                Already know which programme you want?{" "}
-                <Link
-                  href={userId ? "/scholarships" : "/auth/student/login?redirect=/scholarships"}
-                  className="underline" style={{ color: "#D4AF37" }}>
-                  Browse our {publishedCount} published programme{publishedCount === 1 ? "" : "s"}
-                </Link>{" "}
-                and apply to one directly.
-              </p>
-            )}
-          </div>
+        <div className="mt-8">
+          {step === 1 && <Step1 form={form} setDegree={setDegree} publishedCount={publishedCount} />}
+          {step === 2 && <Step2 form={form} set={str} />}
+          {step === 3 && <Step3 form={form} set={str} />}
+          {step === 4 && (
+            <Step4
+              form={form}
+              docReqs={docReqs}
+              uploadDoc={uploadDoc}
+              clearDoc={(key) =>
+                setForm((f) => ({
+                  ...f,
+                  documents: f.documents.map((d) => (d.key === key ? { ...d, ready: false, fileName: "", fileUrl: "" } : d)),
+                }))
+              }
+            />
+          )}
+          {step === 5 && <Step5 form={form} docReqs={docReqs} certified={certified} setCertified={setCertified} />}
+        </div>
 
-          {/* Progress */}
-          <div className="flex items-center justify-between mb-8">
-            {STEPS.map((s, i) => {
-              const done = step > s.id
-              const active = step === s.id
+        {error && <p className="mt-5 text-[14.5px] text-red-400">{error}</p>}
+
+        <div className="mt-10 flex items-center justify-between gap-4">
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={() => setStep((s) => s - 1)}
+              className="site-dim inline-flex min-h-11 items-center gap-2 text-[15px] transition-colors hover:text-[color:var(--ink)]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+          ) : (
+            <span />
+          )}
+          {step < STEPS ? (
+            <button type="button" disabled={!canNext()} onClick={() => setStep((s) => s + 1)} className="site-btn min-w-[9.5rem] disabled:opacity-40">
+              Continue
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button type="button" disabled={submitting || !certified} onClick={handleSubmit} className="site-btn min-w-[11rem] disabled:opacity-40">
+              {submitting ? "Sending" : "Send application"}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <p className="site-faint mt-8 text-[13px]">Free to apply. We reply within 5 days.</p>
+      </div>
+    </div>
+  )
+}
+
+function Select({ label, required, value, onChange, options, empty = "Choose" }: {
+  label: string; required?: boolean; value: string; onChange: (v: string) => void; options: string[]; empty?: string
+}) {
+  return (
+    <label className="block">
+      <span className={formLabel}>
+        {label}
+        {!required && <span className="site-faint font-normal"> (optional)</span>}
+      </span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={`${formField} appearance-none`}>
+        <option value="" style={{ background: "#0b1026" }}>{empty}</option>
+        {options.map((o) => (
+          <option key={o} value={o} style={{ background: "#0b1026" }}>{o}</option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+const grid = "grid gap-x-8 gap-y-6 sm:grid-cols-2"
+
+// ── Step 1: the level ────────────────────────────────────────────────────────
+function Step1({ form, setDegree, publishedCount }: { form: FormData; setDegree: (v: string) => void; publishedCount: number }) {
+  return (
+    <div>
+      <ul className="site-rule">
+        {DEGREE_OPTIONS.map((opt) => {
+          const on = form.degreeLevel === opt.value
+          return (
+            <li key={opt.value} className="site-line">
+              <button type="button" onClick={() => setDegree(opt.value)} aria-pressed={on} className="flex w-full items-center justify-between gap-4 py-4 text-left">
+                <span>
+                  <span className={`block text-[16.5px] font-semibold transition-colors ${on ? "site-gold" : ""}`}>{opt.label}</span>
+                  <span className="site-dim mt-0.5 block text-[14px]">{opt.desc}</span>
+                </span>
+                {on && <Check className="site-gold h-5 w-5 shrink-0" />}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {publishedCount > 0 && (
+        <p className="site-dim mt-6 text-[14px] leading-relaxed">
+          Already know the programme you want?{" "}
+          <Link href="/programs" className="site-gold font-medium">
+            See the programmes
+          </Link>{" "}
+          and apply to one directly.
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ── Step 2: the person ───────────────────────────────────────────────────────
+function Step2({ form, set }: { form: FormData; set: (k: string, v: string) => void }) {
+  return (
+    <div>
+      <div className={grid}>
+        <TextField label="Full name" required value={form.fullName} onChange={(v) => set("fullName", v)} placeholder="As on your passport" />
+        <Select label="Gender" required value={form.gender} onChange={(v) => set("gender", v)} options={["Male", "Female", "Other"]} />
+        <TextField label="Date of birth" required value={form.dateOfBirth} onChange={(v) => set("dateOfBirth", v)} type="date" />
+        <TextField label="Nationality" required value={form.nationality} onChange={(v) => set("nationality", v)} placeholder="Tanzanian" />
+        <TextField label="Passport number" value={form.passportNumber} onChange={(v) => set("passportNumber", v)} />
+        <TextField label="Passport expiry date" value={form.passportExpiry} onChange={(v) => set("passportExpiry", v)} type="date" />
+        <TextField label="Phone / WhatsApp" required value={form.phone} onChange={(v) => set("phone", v)} placeholder="+255 7XX XXX XXX" type="tel" />
+        <TextField label="Email" required value={form.contactEmail} onChange={(v) => set("contactEmail", v)} placeholder="you@email.com" type="email" />
+        <div className="sm:col-span-2">
+          <TextField label="Home address" value={form.homeAddress} onChange={(v) => set("homeAddress", v)} placeholder="Street, city, country" />
+        </div>
+      </div>
+
+      <h3 className="mt-10 text-[16.5px] font-semibold">What you want to study</h3>
+      <div className={`mt-5 ${grid}`}>
+        <Select label="Course area" required value={form.intendedMajor} onChange={(v) => set("intendedMajor", v)} options={FIELDS} />
+        <div>
+          <span className={formLabel}>When you want to start</span>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            {getIntakes().map((i) => {
+              const on = form.preferredIntake === i
               return (
-                <div key={s.id} className="flex items-center flex-1">
-                  <div className="flex flex-col items-center">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition-all duration-300"
-                      style={done ? { background: "#38bdf8", color: "#05091a" } :
-                        active ? { background: "rgba(56,189,248,0.15)", border: "2px solid #38bdf8", color: "#38bdf8" } :
-                          { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.25)" }}>
-                      {done ? <CheckCircle2 className="h-4 w-4" /> : <s.icon className="h-4 w-4" />}
-                    </div>
-                    <p className="text-[10px] mt-1.5 font-medium hidden sm:block"
-                      style={{ color: active || done ? "#38bdf8" : "rgba(255,255,255,0.25)" }}>{s.label}</p>
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <div className="flex-1 h-px mx-2 mb-4"
-                      style={{ background: done ? "rgba(56,189,248,0.4)" : "rgba(255,255,255,0.07)" }} />
-                  )}
-                </div>
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set("preferredIntake", i)}
+                  className={`h-9 border-b text-[15px] transition-colors ${on ? "border-[color:var(--gold)] font-medium text-[color:var(--ink)]" : "border-transparent text-[color:var(--dim)]"}`}
+                >
+                  {i}
+                </button>
               )
             })}
           </div>
-
-          {/* Step content */}
-          <AnimatePresence mode="wait">
-            <motion.div key={step}
-              initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }}>
-              <div className="rounded-2xl p-7"
-                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.09)" }}>
-                {step === 1 && <Step1 form={form} setDegree={setDegree} />}
-                {step === 2 && <Step2 form={form} set={set as any} />}
-                {step === 3 && <Step3 form={form} set={set as any} />}
-                {step === 4 && <Step4 form={form} docReqs={docReqs} uploadDoc={uploadDoc} setDoc={(key, field, val) => {
-                  setForm(f => ({
-                    ...f,
-                    documents: f.documents.map(d => d.key === key ? { ...d, [field]: val } : d)
-                  }))
-                }} />}
-                {step === 5 && <Step5 form={form} docReqs={docReqs} certified={certified} setCertified={setCertified} />}
-              </div>
-            </motion.div>
-          </AnimatePresence>
-
-          {error && <p className="mt-4 text-sm text-red-400 text-center">{error}</p>}
-
-          {/* Navigation */}
-          <div className="flex items-center justify-between mt-6">
-            {step > 1 ? (
-              <button onClick={() => setStep(s => s - 1)}
-                className="flex items-center gap-1.5 text-sm font-medium transition-colors"
-                style={{ color: "rgba(255,255,255,0.4)" }}>
-                <ArrowLeft className="h-4 w-4" /> Back
-              </button>
-            ) : <div />}
-
-            {step < 5 ? (
-              <button disabled={!canNext()} onClick={() => setStep(s => s + 1)}
-                className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:scale-105"
-                style={{ background: "#38bdf8", color: "#05091a" }}>
-                Continue <ArrowRight className="h-4 w-4" />
-              </button>
-            ) : (
-              <button disabled={submitting || !certified} onClick={handleSubmit}
-                className="flex items-center gap-2 rounded-xl px-7 py-2.5 text-sm font-bold transition-all hover:scale-105 disabled:opacity-50"
-                style={{ background: "#38bdf8", color: "#05091a" }}>
-                {submitting ? "Submitting…" : "Submit Application"}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          <p className="text-center text-xs mt-6" style={{ color: "rgba(255,255,255,0.2)" }}>
-            Free to apply · Reviewed by the International Education Processing Center · Response within 5 days
-          </p>
+        </div>
+        <div className="sm:col-span-2">
+          <TextField
+            label="Schools you prefer"
+            value={form.preferredUniversities}
+            onChange={(v) => set("preferredUniversities", v)}
+            placeholder="Leave empty and we recommend"
+          />
         </div>
       </div>
     </div>
   )
 }
 
-// ── Step 1: Study Category ─────────────────────────────────────────────────────
-function Step1({ form, setDegree }: { form: FormData; setDegree: (v: string) => void }) {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-white mb-1">Select Study Category</h2>
-        <p className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
-          Choose the level of study you want to pursue in China.
-        </p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {DEGREE_OPTIONS.map(opt => (
-          <button key={opt.value} onClick={() => setDegree(opt.value)}
-            className="text-left rounded-xl px-4 py-4 transition-all"
-            style={form.degreeLevel === opt.value
-              ? { background: "rgba(56,189,248,0.15)", border: "2px solid #38bdf8" }
-              : { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-            <div className="text-2xl mb-2">{opt.icon}</div>
-            <p className="text-sm font-bold text-white">{opt.label}</p>
-            <p className="text-[11px] mt-0.5" style={{ color: "rgba(255,255,255,0.35)" }}>{opt.desc}</p>
-            {form.degreeLevel === opt.value && (
-              <div className="mt-2 flex items-center gap-1 text-xs font-semibold" style={{ color: "#38bdf8" }}>
-                <CheckCircle2 className="h-3.5 w-3.5" /> Selected
-              </div>
-            )}
-          </button>
-        ))}
-      </div>
-      {form.degreeLevel && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          className="rounded-xl p-4 text-xs" style={{ background: "rgba(56,189,248,0.06)", border: "1px solid rgba(56,189,248,0.15)" }}>
-          <p className="font-semibold mb-1" style={{ color: "#38bdf8" }}>
-            You only need your certificate and results to start
-          </p>
-          <p style={{ color: "rgba(255,255,255,0.45)" }}>
-            We check them, find the school for you and send your pre-admission. The other documents come after that.
-          </p>
-        </motion.div>
-      )}
-    </div>
-  )
-}
-
-// ── Step 2: Personal Information ───────────────────────────────────────────────
-function Step2({ form, set }: { form: FormData; set: (k: string, v: string) => void }) {
-  return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-white mb-1">Personal Information</h2>
-        <p className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>Used in your placement application. Fill as per your passport.</p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Full Name" required value={form.fullName} onChange={v => set("fullName", v)} placeholder="As on passport" />
-        <div>
-          <label className="block text-sm font-semibold text-white mb-1.5">Gender <span style={{ color: "#38bdf8" }}>*</span></label>
-          <select value={form.gender} onChange={e => set("gender", e.target.value)}
-            className="w-full rounded-xl px-4 py-2.5 text-sm"
-            style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: form.gender ? "white" : "rgba(255,255,255,0.35)" }}>
-            <option value="" style={{ background: "#0d1b3e" }}>Select…</option>
-            {["Male", "Female", "Other"].map(g => <option key={g} value={g} style={{ background: "#0d1b3e" }}>{g}</option>)}
-          </select>
-        </div>
-        <Field label="Date of Birth" required value={form.dateOfBirth} onChange={v => set("dateOfBirth", v)} type="date" />
-        <Field label="Nationality" required value={form.nationality} onChange={v => set("nationality", v)} placeholder="e.g. Tanzanian" />
-        <Field label="Passport Number" value={form.passportNumber} onChange={v => set("passportNumber", v)} placeholder="Optional at this stage" />
-        <Field label="Passport Expiry Date" value={form.passportExpiry} onChange={v => set("passportExpiry", v)} type="date" />
-        <Field label="Phone / WhatsApp" required value={form.phone} onChange={v => set("phone", v)} placeholder="+255 xxx xxx xxx" type="tel" />
-        <Field label="Email Address" required value={form.contactEmail} onChange={v => set("contactEmail", v)} placeholder="your@email.com" type="email" />
-      </div>
-
-      <Field label="Home Address" value={form.homeAddress} onChange={v => set("homeAddress", v)} placeholder="Street, City, Country" />
-
-      <div className="border-t pt-4" style={{ borderColor: "rgba(255,255,255,0.07)" }}>
-        <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: "rgba(255,255,255,0.3)" }}>Study Preferences</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-sm font-semibold text-white mb-1.5">Intended Intake <span style={{ color: "#38bdf8" }}>*</span></label>
-            <div className="flex flex-wrap gap-2">
-              {getIntakes().map(i => (
-                <button key={i} onClick={() => set("preferredIntake", i)}
-                  className="rounded-full px-3 py-1.5 text-xs font-medium transition-all"
-                  style={form.preferredIntake === i
-                    ? { background: "#38bdf8", color: "#05091a" }
-                    : { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.6)" }}>
-                  {i}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-white mb-1.5">Intended Major <span style={{ color: "#38bdf8" }}>*</span></label>
-            <select value={form.intendedMajor} onChange={e => set("intendedMajor", e.target.value)}
-              className="w-full rounded-xl px-4 py-2.5 text-sm"
-              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: form.intendedMajor ? "white" : "rgba(255,255,255,0.35)" }}>
-              <option value="" style={{ background: "#0d1b3e" }}>Select field…</option>
-              {FIELDS.map(f => <option key={f} value={f} style={{ background: "#0d1b3e" }}>{f}</option>)}
-            </select>
-          </div>
-        </div>
-        <div className="mt-4">
-          <Field label="Preferred Universities (optional)" value={form.preferredUniversities}
-            onChange={v => set("preferredUniversities", v)}
-            placeholder="e.g. Peking University, Fudan University (leave blank to let us recommend)" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ── Step 3: Academic Information ───────────────────────────────────────────────
+// ── Step 3: education so far ─────────────────────────────────────────────────
 function Step3({ form, set }: { form: FormData; set: (k: string, v: string) => void }) {
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-white mb-1">Academic Background</h2>
-        <p className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>Help us match you to scholarships you qualify for.</p>
-      </div>
-
-      <div>
-        <label className="block text-sm font-semibold text-white mb-2">Highest Level of Education <span style={{ color: "#38bdf8" }}>*</span></label>
-        <select value={form.currentEducation} onChange={e => set("currentEducation", e.target.value)}
-          className="w-full rounded-xl px-4 py-2.5 text-sm"
-          style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: form.currentEducation ? "white" : "rgba(255,255,255,0.35)" }}>
-          <option value="" style={{ background: "#0d1b3e" }}>Select level…</option>
-          {["Secondary School (O-Level)", "Secondary School (A-Level / Form 6)", "Bachelor's Degree", "Master's Degree", "Professional Certificate / Diploma"].map(l => (
-            <option key={l} value={l} style={{ background: "#0d1b3e" }}>{l}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Institution Name" value={form.institutionName} onChange={v => set("institutionName", v)} placeholder="Name of your school/university" />
-        <Field label="Year of Graduation" value={form.graduationYear} onChange={v => set("graduationYear", v)} placeholder="e.g. 2023" />
-        <Field label="GPA / Results" value={form.gpa} onChange={v => set("gpa", v)} placeholder="e.g. 3.5/4.0 or Division I" />
-      </div>
-
-      <div className="border-t pt-4" style={{ borderColor: "rgba(255,255,255,0.07)" }}>
-        <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: "rgba(255,255,255,0.3)" }}>Language Proficiency</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-sm font-semibold text-white mb-1.5">English Proficiency</label>
-            <select value={form.englishProficiency} onChange={e => set("englishProficiency", e.target.value)}
-              className="w-full rounded-xl px-4 py-2.5 text-sm"
-              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: form.englishProficiency ? "white" : "rgba(255,255,255,0.35)" }}>
-              <option value="" style={{ background: "#0d1b3e" }}>Select…</option>
-              {["Native / Fluent", "IELTS (have certificate)", "TOEFL (have certificate)", "Basic English", "None"].map(o => (
-                <option key={o} value={o} style={{ background: "#0d1b3e" }}>{o}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-white mb-1.5">Chinese Proficiency</label>
-            <select value={form.chineseProficiency} onChange={e => set("chineseProficiency", e.target.value)}
-              className="w-full rounded-xl px-4 py-2.5 text-sm"
-              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: form.chineseProficiency ? "white" : "rgba(255,255,255,0.35)" }}>
-              <option value="" style={{ background: "#0d1b3e" }}>Select…</option>
-              {["HSK 1–2 (Basic)", "HSK 3–4 (Intermediate)", "HSK 5–6 (Advanced)", "Learning currently", "None"].map(o => (
-                <option key={o} value={o} style={{ background: "#0d1b3e" }}>{o}</option>
-              ))}
-            </select>
-          </div>
+    <div>
+      <div className={grid}>
+        <div className="sm:col-span-2">
+          <Select
+            label="Highest level of education"
+            required
+            value={form.currentEducation}
+            onChange={(v) => set("currentEducation", v)}
+            options={["Secondary School (O-Level)", "Secondary School (A-Level / Form 6)", "Bachelor's Degree", "Master's Degree", "Professional Certificate / Diploma"]}
+          />
         </div>
+        <TextField label="School or university" value={form.institutionName} onChange={(v) => set("institutionName", v)} />
+        <TextField label="Year you finished" value={form.graduationYear} onChange={(v) => set("graduationYear", v)} placeholder="2023" />
+        <TextField label="GPA / results" value={form.gpa} onChange={(v) => set("gpa", v)} placeholder="3.5/4.0 or Division I" />
+      </div>
+
+      <h3 className="mt-10 text-[16.5px] font-semibold">Languages</h3>
+      <div className={`mt-5 ${grid}`}>
+        <Select label="English" value={form.englishProficiency} onChange={(v) => set("englishProficiency", v)}
+          options={["Native / Fluent", "IELTS (have certificate)", "TOEFL (have certificate)", "Basic English", "None"]} />
+        <Select label="Chinese" value={form.chineseProficiency} onChange={(v) => set("chineseProficiency", v)}
+          options={["HSK 1–2 (Basic)", "HSK 3–4 (Intermediate)", "HSK 5–6 (Advanced)", "Learning currently", "None"]} />
       </div>
 
       {(form.degreeLevel === "MASTER" || form.degreeLevel === "PHD") && (
-        <div className="rounded-xl p-4" style={{ background: "rgba(212,175,55,0.06)", border: "1px solid rgba(212,175,55,0.15)" }}>
-          <p className="text-xs font-semibold mb-1" style={{ color: "#D4AF37" }}>Additional requirements after submission</p>
-          <p className="text-xs" style={{ color: "rgba(255,255,255,0.45)" }}>
-            For {form.degreeLevel === "PHD" ? "PhD" : "Master's"} programs, you may also be required to take a language proficiency test and attend an online interview with professors.
-          </p>
-        </div>
+        <p className="site-dim mt-8 max-w-md text-[14px] leading-relaxed">
+          For {form.degreeLevel === "PHD" ? "PhD" : "Masters"} programmes you may also be asked to take a language test and
+          to have an online interview with professors.
+        </p>
       )}
     </div>
   )
 }
 
-// ── Step 4: Document Upload ────────────────────────────────────────────────────
-function Step4({ form, docReqs, setDoc, uploadDoc }: {
+// ── Step 4: certificate and results ──────────────────────────────────────────
+function Step4({ form, docReqs, uploadDoc, clearDoc }: {
   form: FormData
   docReqs: DocReq[]
-  setDoc: (key: string, field: "ready" | "fileName" | "fileUrl", val: boolean | string) => void
   uploadDoc: (key: string, file: File) => Promise<void>
+  clearDoc: (key: string) => void
 }) {
-  const uploadedCount = form.documents.filter(d => d.fileUrl).length
-  const readyCount = form.documents.filter(d => d.ready).length
-  const requiredTotal = docReqs.filter(d => d.required).length
-
+  const sent = form.documents.filter((d) => d.fileUrl).length
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-white mb-1">Your Documents</h2>
-        <p className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
-          Upload your certificate and your results. That is all we need to find your school and
-          send your pre-admission. The other documents come after that.
-        </p>
-      </div>
-
-      <div className="flex items-center gap-3 rounded-xl p-3"
-        style={{ background: "rgba(56,189,248,0.07)", border: "1px solid rgba(56,189,248,0.15)" }}>
-        <div className="text-2xl font-black" style={{ color: "#38bdf8" }}>{uploadedCount}</div>
-        <div>
-          <p className="text-sm font-semibold text-white">
-            document{uploadedCount === 1 ? "" : "s"} uploaded
-            {readyCount > uploadedCount && (
-              <span style={{ color: "rgba(255,255,255,0.4)" }}> · {readyCount - uploadedCount} marked ready</span>
-            )}
-          </p>
-          <p className="text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>{requiredTotal} required · {docReqs.length - requiredTotal} optional</p>
-        </div>
-      </div>
-
-      <div className="space-y-2.5">
-        {docReqs.map(req => {
-          const entry = form.documents.find(d => d.key === req.key)
-          const isReady = entry?.ready ?? false
-          const hasFile = !!entry?.fileUrl
-          const uploading = entry?.uploading ?? false
+    <div>
+      <div className="site-rule">
+        {docReqs.map((req) => {
+          const entry = form.documents.find((d) => d.key === req.key)
           return (
-            <div key={req.key} className="rounded-xl p-4 transition-all"
-              style={hasFile
-                ? { background: "rgba(52,211,153,0.08)", border: "1px solid rgba(52,211,153,0.3)" }
-                : isReady
-                  ? { background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.25)" }
-                  : { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-              <div className="flex items-start gap-3">
-                <button onClick={() => setDoc(req.key, "ready", !isReady)}
-                  disabled={hasFile}
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-all disabled:cursor-default"
-                  style={hasFile
-                    ? { background: "#34d399", border: "none" }
-                    : isReady
-                      ? { background: "#38bdf8", border: "none" }
-                      : { background: "transparent", border: "1.5px solid rgba(255,255,255,0.2)" }}>
-                  {(isReady || hasFile) && <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#05091a" }} />}
-                </button>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-semibold text-white">{req.label}</p>
-                    {req.required
-                      ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(239,68,68,0.15)", color: "#f87171" }}>Required</span>
-                      : <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "rgba(255,255,255,0.07)", color: "rgba(255,255,255,0.4)" }}>Optional</span>}
-                    {hasFile && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(52,211,153,0.15)", color: "#34d399" }}>Uploaded</span>
-                    )}
-                  </div>
-                  {req.hint && <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.35)" }}>{req.hint}</p>}
-
-                  {hasFile ? (
-                    <div className="mt-2 flex items-center gap-2 flex-wrap">
-                      <a href={entry!.fileUrl} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold truncate max-w-[240px]"
-                        style={{ background: "rgba(52,211,153,0.12)", color: "#34d399", border: "1px solid rgba(52,211,153,0.25)" }}>
-                        <FileText className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{entry!.fileName}</span>
-                      </a>
-                      <button
-                        onClick={() => {
-                          setDoc(req.key, "fileUrl", "")
-                          setDoc(req.key, "fileName", "")
-                          setDoc(req.key, "ready", false)
-                        }}
-                        className="text-xs underline" style={{ color: "rgba(255,255,255,0.35)" }}>
-                        Replace
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
-                      style={{ background: "rgba(56,189,248,0.1)", color: "#38bdf8", border: "1px solid rgba(56,189,248,0.22)" }}>
-                      <Upload className="h-3 w-3" />
-                      {uploading ? "Uploading…" : "Upload file"}
-                      <input type="file" className="hidden" disabled={uploading}
-                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.mp4,.mov"
-                        onChange={e => {
-                          const f = e.target.files?.[0]
-                          if (f) uploadDoc(req.key, f)
-                          e.target.value = ""
-                        }} />
-                    </label>
-                  )}
-                </div>
-              </div>
-            </div>
+            <UploadRow
+              key={req.key}
+              id={`study-doc-${req.key}`}
+              label={req.label}
+              required={req.required}
+              hint={req.hint}
+              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.mp4,.mov"
+              fileName={entry?.fileUrl ? entry.fileName : null}
+              busy={entry?.uploading}
+              onPick={(file) => uploadDoc(req.key, file)}
+              onClear={() => clearDoc(req.key)}
+            />
           )
         })}
       </div>
-
-      <div className="rounded-xl p-4 flex items-start gap-3"
-        style={{ background: "rgba(212,175,55,0.06)", border: "1px solid rgba(212,175,55,0.15)" }}>
-        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "#D4AF37" }} />
-        <p className="text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>
-          Don't have all documents yet? That's okay. Mark what you have now — our team will send you a personalised document submission link after reviewing your profile.
-        </p>
-      </div>
+      <p className="site-dim mt-3 text-[13.5px]">
+        {sent} of {docReqs.length} sent
+      </p>
     </div>
   )
 }
 
-// ── Step 5: Review & Submit ────────────────────────────────────────────────────
+// ── Step 5: check and send ───────────────────────────────────────────────────
 function Step5({ form, docReqs, certified, setCertified }: {
   form: FormData; docReqs: DocReq[]; certified: boolean; setCertified: (v: boolean) => void
 }) {
-  const degree = DEGREE_OPTIONS.find(d => d.value === form.degreeLevel)
-  const readyDocs = form.documents.filter(d => d.ready)
-
+  const degree = DEGREE_OPTIONS.find((d) => d.value === form.degreeLevel)
   const sections = [
     {
-      title: "Program",
+      title: "Study",
       rows: [
-        { label: "Study Category", value: degree ? `${degree.icon} ${degree.label}` : "—" },
-        { label: "Intended Major", value: form.intendedMajor || "—" },
-        { label: "Preferred Intake", value: form.preferredIntake || "—" },
-        { label: "Preferred Universities", value: form.preferredUniversities || "Let us recommend" },
+        { label: "Level", value: degree?.label ?? "—" },
+        { label: "Course area", value: form.intendedMajor || "—" },
+        { label: "Start", value: form.preferredIntake || "—" },
+        { label: "Schools you prefer", value: form.preferredUniversities || "Let us recommend" },
       ],
     },
     {
-      title: "Personal",
+      title: "You",
       rows: [
-        { label: "Full Name", value: form.fullName },
+        { label: "Full name", value: form.fullName },
         { label: "Gender", value: form.gender || "—" },
-        { label: "Date of Birth", value: form.dateOfBirth || "—" },
+        { label: "Date of birth", value: form.dateOfBirth || "—" },
         { label: "Nationality", value: form.nationality },
-        { label: "Passport No.", value: form.passportNumber || "—" },
+        { label: "Passport number", value: form.passportNumber || "—" },
         { label: "Phone", value: form.phone },
         { label: "Email", value: form.contactEmail },
       ],
     },
     {
-      title: "Academic",
+      title: "Education",
       rows: [
-        { label: "Education Level", value: form.currentEducation },
-        { label: "Institution", value: form.institutionName || "—" },
-        { label: "Graduation Year", value: form.graduationYear || "—" },
-        { label: "GPA / Results", value: form.gpa || "—" },
+        { label: "Level", value: form.currentEducation },
+        { label: "School", value: form.institutionName || "—" },
+        { label: "Year finished", value: form.graduationYear || "—" },
+        { label: "GPA / results", value: form.gpa || "—" },
         { label: "English", value: form.englishProficiency || "—" },
         { label: "Chinese", value: form.chineseProficiency || "—" },
       ],
     },
+    {
+      title: "Documents",
+      rows: docReqs.map((req) => {
+        const entry = form.documents.find((d) => d.key === req.key)
+        return { label: req.label, value: entry?.fileUrl ? "Sent" : "Not sent" }
+      }),
+    },
   ]
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-white mb-1">Review Your Application</h2>
-        <p className="text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>Please verify all information before submitting.</p>
-      </div>
-
-      {sections.map(section => (
-        <div key={section.title}>
-          <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "rgba(255,255,255,0.3)" }}>{section.title}</p>
-          <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
-            {section.rows.map((r, i) => (
-              <div key={r.label} className="flex items-start justify-between gap-4 px-4 py-2.5"
-                style={{ borderBottom: i < section.rows.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}>
-                <p className="text-xs shrink-0 w-32" style={{ color: "rgba(255,255,255,0.35)" }}>{r.label}</p>
-                <p className="text-sm text-white text-right">{r.value}</p>
+    <div>
+      {sections.map((section, n) => (
+        <div key={section.title} className={n ? "mt-8" : ""}>
+          <h3 className="text-[16.5px] font-semibold">{section.title}</h3>
+          <dl className="site-rule mt-3">
+            {section.rows.map((r) => (
+              <div key={r.label} className="site-line flex items-baseline justify-between gap-6 py-2.5 text-[15px]">
+                <dt className="site-dim shrink-0">{r.label}</dt>
+                <dd className="break-words text-right font-medium">{r.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       ))}
 
-      {/* Documents summary */}
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "rgba(255,255,255,0.3)" }}>
-          Documents ({form.documents.filter(d => d.fileUrl).length} uploaded · {readyDocs.length} marked ready)
-        </p>
-        <div className="rounded-xl p-4 space-y-1" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
-          {docReqs.map(req => {
-            const entry = form.documents.find(d => d.key === req.key)
-            const uploaded = !!entry?.fileUrl
-            const ready = entry?.ready
-            return (
-              <div key={req.key} className="flex items-center gap-2 text-xs">
-                <div className="h-2 w-2 rounded-full shrink-0"
-                  style={{ background: uploaded ? "#34d399" : ready ? "#38bdf8" : "rgba(255,255,255,0.15)" }} />
-                <span style={{ color: uploaded || ready ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.3)" }}>{req.label}</span>
-                {uploaded && <span style={{ color: "#34d399" }}>✓ uploaded</span>}
-                {req.required && !uploaded && !ready && <span style={{ color: "rgba(239,68,68,0.7)" }}>(required)</span>}
-              </div>
-            )
-          })}
-        </div>
-      </div>
+      <h3 className="mt-9 text-[16.5px] font-semibold">What happens next</h3>
+      <ol className="site-dim mt-3 max-w-md space-y-2 text-[14.5px] leading-relaxed">
+        <li>1. Our team checks your application within 5 working days.</li>
+        <li>2. We match you to schools and scholarships that fit you.</li>
+        <li>3. You get the result and the next steps by email.</li>
+        <li>4. If you qualify: a pre-admission, your document list and how to register.</li>
+        <li>5. If not: other ways in, such as self-funded or language programmes.</li>
+      </ol>
 
-      {/* What happens next */}
-      <div className="rounded-xl p-4" style={{ background: "rgba(212,175,55,0.06)", border: "1px solid rgba(212,175,55,0.15)" }}>
-        <p className="text-sm font-semibold mb-2" style={{ color: "#D4AF37" }}>What happens after submission?</p>
-        <ol className="space-y-1.5 text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>
-          <li>1. Our team reviews your application within <strong style={{ color: "rgba(255,255,255,0.75)" }}>5 business days</strong></li>
-          <li>2. We assess your eligibility and match you to suitable scholarships & universities</li>
-          <li>3. You receive personalised recommendations, eligibility result, and next steps by email</li>
-          <li>4. If eligible: pre-admission offer, document checklist, and registration guidance</li>
-          <li>5. If not eligible: alternative pathways, self-funded options, or language programs</li>
-        </ol>
-      </div>
-
-      {/* Certification */}
-      <button onClick={() => setCertified(!certified)}
-        className="flex items-start gap-3 w-full text-left rounded-xl p-4 transition-all"
-        style={certified
-          ? { background: "rgba(56,189,248,0.1)", border: "2px solid rgba(56,189,248,0.4)" }
-          : { background: "rgba(255,255,255,0.03)", border: "2px solid rgba(255,255,255,0.1)" }}>
-        <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md mt-0.5 transition-all"
-          style={certified ? { background: "#38bdf8" } : { border: "1.5px solid rgba(255,255,255,0.25)" }}>
-          {certified && <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#05091a" }} />}
-        </div>
-        <p className="text-sm" style={{ color: "rgba(255,255,255,0.7)" }}>
-          I certify that all information provided in this application is accurate and complete to the best of my knowledge.
-        </p>
-      </button>
-    </div>
-  )
-}
-
-// ── Success Screen ─────────────────────────────────────────────────────────────
-function SuccessScreen({ degree }: { degree: string }) {
-  const degreeLabel = DEGREE_OPTIONS.find(d => d.value === degree)?.label ?? "program"
-  return (
-    <div className="min-h-screen flex items-center justify-center relative" style={{ background: "#05091a" }}>
-      <PageBackground />
-      <div className="relative z-10 text-center max-w-md px-6">
-        <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", bounce: 0.4 }}
-          className="inline-flex h-20 w-20 items-center justify-center rounded-2xl mx-auto mb-6"
-          style={{ background: "rgba(56,189,248,0.12)", border: "1px solid rgba(56,189,248,0.3)" }}>
-          <CheckCircle2 className="h-10 w-10" style={{ color: "#38bdf8" }} />
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          <h1 className="text-2xl font-black text-white mb-3">Application Submitted!</h1>
-          <p className="text-sm mb-2" style={{ color: "rgba(255,255,255,0.55)" }}>
-            Your <strong className="text-white">{degreeLabel}</strong> application has been successfully received by the International Education Processing Center. It is now under review. You will receive a response within <strong className="text-white">5 days</strong>.
-          </p>
-          <p className="text-sm mb-8" style={{ color: "rgba(255,255,255,0.4)" }}>
-            You'll receive scholarship recommendations, university options, eligibility assessment, and next steps via email and WhatsApp.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link href="/login" className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold"
-              style={{ background: "#38bdf8", color: "#05091a" }}>
-              Sign in to Dashboard <ChevronRight className="h-4 w-4" />
-            </Link>
-            <Link href="/" className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold"
-              style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.7)", border: "1px solid rgba(255,255,255,0.1)" }}>
-              Back to Home
-            </Link>
-          </div>
-        </motion.div>
+      <div className="mt-8">
+        <Agree checked={certified} onChange={setCertified}>
+          I confirm that all the information in this application is correct and complete.
+        </Agree>
       </div>
     </div>
   )
 }
 
-// ── Shared field ───────────────────────────────────────────────────────────────
-function Field({ label, required, value, onChange, placeholder, type = "text" }: {
-  label: string; required?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; type?: string
-}) {
+// ── After sending ────────────────────────────────────────────────────────────
+function SuccessScreen() {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-white mb-1.5">
-        {label}{required && <span style={{ color: "#38bdf8" }}> *</span>}
-      </label>
-      <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
-        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "white" }} />
+    <div className="site-wrap pb-10 pt-12 sm:pt-16">
+      <Check className="site-gold h-7 w-7" />
+      <h1 className="site-h1 mt-4">
+        Application sent<span className="site-dot">.</span>
+      </h1>
+      <p className="site-dim mt-3 max-w-md text-[15.5px] leading-relaxed">
+        We have received your application. We check your certificate and results, find a school for you and reply
+        within 5 days by email and WhatsApp.
+      </p>
+      <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+        <Link href="/dashboard" className="site-btn">
+          Go to my dashboard
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+        <Link href="/" className="site-link">
+          Back to home
+        </Link>
+      </div>
     </div>
   )
 }

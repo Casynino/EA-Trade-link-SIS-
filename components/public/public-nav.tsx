@@ -15,14 +15,21 @@ const LINKS = [
   { href: "/jobs", label: "Jobs" },
 ]
 
-export function Wordmark({ className = "" }: { className?: string }) {
+/**
+ * EA Trade Link's own logo: the blue link mark with the name beside it
+ * (the client's logo, cut without "Company Limited" as Nino asked, 2026-12-24).
+ * `mark` shows the round mark alone, for narrow places.
+ */
+export function Wordmark({ className = "", mark = false }: { className?: string; mark?: boolean }) {
   return (
-    <span
-      className={`whitespace-nowrap text-[17px] font-extrabold tracking-tight ${className}`}
-      style={{ fontFamily: "var(--font-archivo), ui-sans-serif, system-ui, sans-serif" }}
-    >
-      EA Trade Link<span className="site-dot">.</span>
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={mark ? "/brand/mark.png" : "/brand/logo-light.png"}
+      alt="EA Trade Link"
+      width={mark ? 192 : 516}
+      height={mark ? 192 : 168}
+      className={`block h-9 w-auto ${className}`}
+    />
   )
 }
 

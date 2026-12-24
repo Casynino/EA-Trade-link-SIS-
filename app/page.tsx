@@ -204,16 +204,17 @@ export default async function HomePage() {
 
       {/* One closing ask, for the student who found nothing that fits */}
       <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
-        <div className="site-panel flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-10">
-          <div>
-            <h2 className="site-h2">
-              Not sure what fits<span className="site-dot">?</span>
-            </h2>
-            <p className="site-dim mt-2 max-w-md text-[15px] leading-relaxed">
-              Tell us what you want to study. We match you to a school and a scholarship.
-            </p>
-          </div>
-          <Link href="/apply-to-china" className="site-btn shrink-0 self-start sm:self-auto">
+        <div className="site-rule pt-10 sm:pt-14">
+          <h2 className="site-display text-[clamp(2rem,8vw,3.5rem)]">
+            Not sure
+            <br />
+            what fits<span className="site-dot">?</span>
+          </h2>
+          <p className="site-serif mt-1 text-[clamp(1.5rem,5.6vw,2.4rem)] leading-tight">we find it for you</p>
+          <p className="site-dim mt-4 max-w-md text-[15.5px] leading-relaxed">
+            Tell us what you want to study. We match you to a school and a scholarship.
+          </p>
+          <Link href="/apply-to-china" className="site-link mt-6 text-[16px] font-semibold">
             Start an application
             <ArrowRight className="h-4 w-4" />
           </Link>
