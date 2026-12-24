@@ -2,14 +2,14 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { PublicShell, PublicPageHeader, PublicEmpty } from "@/components/public/public-shell"
-import { UniversityCard } from "@/components/public/university-card"
+import { UniversityRow } from "@/components/public/university-card"
 import { UniversitySearch } from "@/components/public/university-search"
 import { db } from "@/lib/db"
 import { STUDY_TYPE } from "@/lib/program-query"
 import { Pager } from "@/components/public/pager"
 import type { Prisma } from "@prisma/client"
 
-const PAGE_SIZE = 24
+const PAGE_SIZE = 40
 
 export const dynamic = "force-dynamic"
 
@@ -99,16 +99,17 @@ export default async function UniversitiesPage({
 
         {filtered.length > 0 ? (
           <>
-            <p className="site-faint mb-5 mt-6 text-[13.5px]">
+            <p className="site-faint mb-2 mt-6 text-[13.5px]">
               {total.toLocaleString("en-GB")}
               {total !== totalAll ? ` of ${totalAll.toLocaleString("en-GB")}` : ""}{" "}
               {totalAll === 1 ? "university" : "universities"}
             </p>
-            <div className="site-grid">
+            <ul className="grid gap-x-12 lg:grid-cols-2">
               {filtered.map((u) => (
-                <UniversityCard key={u.id} uni={u} programCount={u._count.opportunities} />
+                <UniversityRow key={u.id} uni={u} programCount={u._count.opportunities} />
               ))}
-            </div>
+            </ul>
+            <div className="site-rule" />
             <Pager path="/universities" params={sp} page={page} pages={pages} />
           </>
         ) : (

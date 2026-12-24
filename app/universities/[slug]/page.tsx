@@ -45,7 +45,7 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
       total: counts[level.value],
       items: await db.opportunity.findMany({
         where: { universityId: uni.id, isActive: true, type: STUDY_TYPE, degreeLevel: level.value },
-        orderBy: [{ isFeatured: "desc" }, { deadline: { sort: "asc", nulls: "last" } }, { title: "asc" }],
+        orderBy: [{ isFeatured: "desc" }, { coverageType: { sort: "asc", nulls: "last" } }, { deadline: { sort: "asc", nulls: "last" } }, { title: "asc" }],
         take: PER_LEVEL,
         include: {
           university: { select: { slug: true, name: true, city: true, country: true, logoUrl: true, coverUrl: true } },
@@ -63,7 +63,16 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
     uni.studentCount ? `${uni.studentCount.toLocaleString("en-GB")} students` : null,
     totalProgrammes ? `${totalProgrammes.toLocaleString("en-GB")} ${totalProgrammes === 1 ? "programme" : "programmes"} open` : null,
   ].filter(Boolean)
-  const paragraphs = (uni.about ?? "").split(/\n{2,}/).filter(Boolean)
+  // Two or three sentences up front; the rest stays behind "Read more".
+  const about = (uni.about ?? "").trim()
+  const sentences = about.match(/[^.!?]+[.!?]+(?=\s|[A-Z]|$)/g) ?? (about ? [about] : [])
+  let lead = ""
+  for (const sentence of sentences) {
+    if (lead && (lead + sentence).length > 330) break
+    lead += sentence
+  }
+  lead = lead.trim()
+  const paragraphs = about.slice(lead.length).trim().split(/\n{2,}/).map((x) => x.trim()).filter(Boolean)
   const bigCover = uni.coverUrl && isOurs(uni.coverUrl) ? uni.coverUrl : null
   const sidePhoto = uni.coverUrl && !bigCover ? uni.coverUrl : null
 
@@ -106,21 +115,19 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
         <section className="site-wrap pt-10 sm:pt-14">{heading}</section>
       )}
 
-      {(facts.length > 0 || paragraphs.length > 0 || uni.website || sidePhoto) && (
+      {(facts.length > 0 || lead || uni.website || sidePhoto) && (
         <section className="site-wrap pt-8">
           <div className={sidePhoto ? "grid gap-8 lg:grid-cols-[1fr_minmax(0,440px)] lg:items-start" : ""}>
             <div>
               {facts.length > 0 && <p className="text-[15px] font-medium leading-relaxed">{facts.join(" · ")}</p>}
-              {paragraphs.length > 0 && (
-                <div className="site-dim mt-4 max-w-2xl space-y-3 text-[15.5px] leading-relaxed">
-                  {paragraphs.slice(0, 1).map((para, i) => (
-                    <p key={i}>{para}</p>
-                  ))}
-                  {paragraphs.length > 1 && (
-                    <details>
+              {lead && (
+                <div className="site-dim mt-4 max-w-2xl text-[15.5px] leading-relaxed">
+                  <p>{lead}</p>
+                  {paragraphs.length > 0 && (
+                    <details className="mt-3">
                       <summary className="site-gold cursor-pointer text-[14.5px] font-medium">Read more</summary>
                       <div className="mt-3 space-y-3">
-                        {paragraphs.slice(1).map((para, i) => (
+                        {paragraphs.map((para, i) => (
                           <p key={i}>{para}</p>
                         ))}
                       </div>

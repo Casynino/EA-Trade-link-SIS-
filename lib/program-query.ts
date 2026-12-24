@@ -104,8 +104,15 @@ export async function fetchPrograms(filters: ProgramFilters) {
   const [programs, total, totalForLevel, schoolCities, looseCities, fieldRows] = await Promise.all([
     db.opportunity.findMany({
       where,
-      // Our own featured programmes first, then whatever closes soonest.
-      orderBy: [{ isFeatured: "desc" }, { deadline: { sort: "asc", nulls: "last" } }, { title: "asc" }, { id: "asc" }],
+      // Our own featured programmes first, then full scholarships, then
+      // partial, then self-funded; inside each, whatever closes soonest.
+      orderBy: [
+        { isFeatured: "desc" },
+        { coverageType: { sort: "asc", nulls: "last" } },
+        { deadline: { sort: "asc", nulls: "last" } },
+        { title: "asc" },
+        { id: "asc" },
+      ],
       skip: (page - 1) * take,
       take,
       include: { university: { select: UNIVERSITY_SELECT } },

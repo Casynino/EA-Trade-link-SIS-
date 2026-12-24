@@ -60,7 +60,15 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
   const cfg = TYPE_CONFIG[opp.type] ?? TYPE_CONFIG.SCHOLARSHIP
   const Icon = cfg.icon
   const heroImg = opp.imageUrl || FALLBACK_IMAGES[opp.type] || FALLBACK_IMAGES.SCHOLARSHIP
-  const docs = DOCS_REQUIRED[opp.type] ?? []
+  // The programme's own document list when it has one, else the usual list for its type.
+  let ownDocs: string[] = []
+  try {
+    const parsed = JSON.parse(opp.requiredDocuments || "[]")
+    if (Array.isArray(parsed)) ownDocs = parsed.map((d) => (d && typeof d.label === "string" ? d.label : "")).filter(Boolean)
+  } catch {
+    ownDocs = []
+  }
+  const docs = ownDocs.length > 0 ? ownDocs : DOCS_REQUIRED[opp.type] ?? []
 
   // Role-based access check
   const accountType  = session?.user?.accountType ?? ""
@@ -211,7 +219,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
             {opp.requirements && (
               <GlassSection icon={CheckCircle2} title="Requirements" iconColor="#34d399">
                 <div className="mt-3 space-y-2">
-                  {opp.requirements.split(",").map((r, i) => (
+                  {opp.requirements.split(opp.requirements.includes("\n") ? /\n+/ : ",").filter((r) => r.trim()).map((r, i) => (
                     <div key={i} className="flex items-start gap-2.5 text-sm">
                       <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
                         style={{ background: "rgba(52,211,153,0.12)" }}>

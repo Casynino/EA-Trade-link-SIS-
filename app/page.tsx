@@ -37,8 +37,8 @@ export default async function HomePage() {
     countByLevel(),
     fetchPrograms({ take: 6 }),
     db.university.findMany({
-      where: { isActive: true },
-      orderBy: [{ isFeatured: "desc" }, { ranking: "asc" }, { name: "asc" }],
+      where: { isActive: true, coverUrl: { not: null } },
+      orderBy: [{ isFeatured: "desc" }, { opportunities: { _count: "desc" } }, { name: "asc" }],
       take: 3,
       include: { _count: { select: { opportunities: { where: { isActive: true, type: STUDY_TYPE } } } } },
     }),

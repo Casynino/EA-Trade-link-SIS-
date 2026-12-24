@@ -82,6 +82,13 @@ function text(html: unknown): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim()
 }
+/** "University Of Science And Technology" -> "University of Science and Technology" */
+function tidyName(name: unknown): string {
+  return String(name ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/(?<=\S )(Of|And|For|The|In|At|On)(?= )/g, (w) => w.toLowerCase())
+}
 function int(v: unknown): number | null {
   const n = parseInt(String(v ?? "").replace(/[^0-9]/g, ""), 10)
   return Number.isFinite(n) && n > 0 ? n : null
@@ -101,7 +108,28 @@ function parseDeadline(s: unknown): Date | null {
   if (!m) return null
   const month = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m[1].toLowerCase())
   if (month < 0) return null
-  return new Date(Date.UTC(Number(m[3]), month, Number(m[2]), 23, 59, 59))
+  // Midday UTC, so the date reads the same in East Africa and in China.
+  return new Date(Date.UTC(Number(m[3]), month, Number(m[2]), 12, 0, 0))
+}
+
+/** The source words its requirement lines awkwardly; say the same thing plainly. */
+function plainRequirements(raw: string): string {
+  return raw
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      let m = line.match(/^Age \(years old\):\s*(.+)$/i)
+      if (m) return `Age: ${m[1]}`
+      m = line.match(/^Whether accept students who have ever been to China:\s*(yes|no)/i)
+      if (m) return `Students who have been to China before: ${m[1].toLowerCase() === "yes" ? "accepted" : "not accepted"}`
+      m = line.match(/^Whether minors are accepted:\s*(yes|no)/i)
+      if (m) return `Applicants under 18: ${m[1].toLowerCase() === "yes" ? "accepted" : "not accepted"}`
+      m = line.match(/^Acceptable student's current location:\s*(.+)$/i)
+      if (m) return /unlimited/i.test(m[1]) ? "You can apply from any country" : `Where you must be when applying: ${m[1]}`
+      return line
+    })
+    .join("\n")
 }
 
 function levelOf(p: Row): string | null {
@@ -124,11 +152,11 @@ function buildProgramme(p: Row, d: Row | undefined, universityId: string | null)
   const level = levelOf(p)
   if (!level) return null
   const deadline = parseDeadline(p.end_at)
-  if (!deadline || deadline.getTime() < Date.now()) return null
+  if (!deadline || deadline.getTime() + 12 * 3600 * 1000 < Date.now()) return null
 
   const selfFunded = p.scholarship_type === "Self-financed" || p.is_self === 0
   const title = String(p.en_name ?? "").replace(/^[A-Za-z]-(?=\S)/, "").trim()
-  const school = String(p.school_name ?? "").trim()
+  const school = tidyName(p.school_name)
   if (!title || !school) return null
   const city = String(p.city ?? "").trim()
   const province = String(p.province ?? "").trim()
@@ -179,14 +207,18 @@ function buildProgramme(p: Row, d: Row | undefined, universityId: string | null)
   ].filter(Boolean)
 
   const requirementLines = [
-    text(d?.specific_requirements),
+    plainRequirements(text(d?.specific_requirements)),
     d?.score_requirement && !/score requirements/i.test(text(d?.specific_requirements)) ? `Score requirements: ${text(d.score_requirement)}` : "",
   ].filter(Boolean).join("\n")
 
   const docs = Array.isArray(d?.requirement)
     ? d!.requirement
         .filter((r: Row) => r?.en_name && !/^others?$/i.test(String(r.en_name).trim()))
-        .map((r: Row) => ({ id: `doc-${r.id}`, label: String(r.en_name).trim(), required: true }))
+        .map((r: Row) => {
+          const note = text(r.memo)
+          const name = String(r.en_name).trim()
+          return { id: `doc-${r.id}`, label: note && note.length <= 90 ? `${name} (${note})` : name, required: true }
+        })
     : []
 
   const tags = [language ? `${language} taught` : "", intake ? `${intake} intake` : "", duration].filter(Boolean)
@@ -240,18 +272,23 @@ async function main() {
       if (!slug || takenSlugs.has(slug)) slug = `${slug || "school"}-${s.id}`
       takenSlugs.add(slug)
       universityIdByName.set(String(s.en_name).trim().toLowerCase(), id)
-      const albums = d?.albums && typeof d.albums === "object" ? (Object.values(d.albums).flat() as unknown[]) : []
+      // "Campus Scenery" first; the list's own banner pictures are promo
+      // graphics made by the source, so they are not used.
+      const albumSets = d?.albums && typeof d.albums === "object" && !Array.isArray(d.albums) ? (d.albums as Record<string, unknown[]>) : {}
+      const albums = Object.entries(albumSets)
+        .sort(([a], [b]) => Number(/scenery|campus/i.test(b)) - Number(/scenery|campus/i.test(a)))
+        .flatMap(([, list]) => (Array.isArray(list) ? list : []))
       const about = [text(d?.en_profile), text(d?.advantage)].filter(Boolean).join("\n\n")
       return {
         id,
         slug,
-        name: String(s.en_name).trim(),
+        name: tidyName(s.en_name),
         country: "China",
         city: String(s.city).trim(),
         province: s.province ? String(s.province).trim() : null,
         about: about || null,
         logoUrl: cleanUrl(s.logo),
-        coverUrl: cleanUrl(s.home_image) ?? cleanUrl(albums[0]) ?? cleanUrl(d?.cover_image),
+        coverUrl: cleanUrl(albums[0]),
         foundedYear: d ? int(d.built_at) : null,
         ranking: d ? int(d.shanghai_ranks) : null,
         studentCount: d ? int(d.student_amount) : null,
