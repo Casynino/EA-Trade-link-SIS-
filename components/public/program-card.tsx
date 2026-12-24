@@ -3,17 +3,51 @@ import Image from "next/image"
 import { levelLabel } from "@/lib/study-levels"
 import { parseFinancialModel } from "@/lib/financial-model"
 
-const LEVEL_IMAGE: Record<string, string> = {
-  LANGUAGE:    "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=900&auto=format&fit=crop&q=80",
-  BACHELOR:    "https://images.unsplash.com/photo-1562774053-701939374585?w=900&auto=format&fit=crop&q=80",
-  MASTER:      "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=900&auto=format&fit=crop&q=80",
-  PHD:         "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=900&auto=format&fit=crop&q=80",
-  CERTIFICATE: "https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?w=900&auto=format&fit=crop&q=80",
+// Pictures for a programme whose school has no photo of its own: African students,
+// campuses, libraries, lecture halls. A list hands them out in turn so no two cards in it show the same picture
+// (Nino, 2026-12-24: "why use the same pic").
+const PICTURES = [
+  "https://images.unsplash.com/photo-1531482615713-2afd69097998?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1568792923760-d70635a89fdc?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1562774053-701939374585?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1529390079861-591de354faf5?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1607237138185-eedd9c632b0b?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1606761568499-6d2451b23c66?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1564981797816-1043664bf78d?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1592280771190-3e2e4d571952?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1627556704302-624286467c65?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=900&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=900&auto=format&fit=crop&q=80",
+]
+
+type Pictured = { id: string; university?: { coverUrl?: string | null } | null }
+
+/** One picture per programme of a list, none used twice: the school's own photo first. */
+export function programPictures(list: Pictured[]): string[] {
+  const used = new Set<string>()
+  let next = 0
+  return list.map((opp) => {
+    const own = opp.university?.coverUrl
+    if (own && !used.has(own)) {
+      used.add(own)
+      return own
+    }
+    return PICTURES[next++ % PICTURES.length]
+  })
 }
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1562774053-701939374585?w=900&auto=format&fit=crop&q=80"
 
 export interface ProgramCardProps {
+  /** The picture a list chose for this card (see programPictures). */
+  picture?: string
   opp: {
     id: string
     title: string
@@ -49,9 +83,9 @@ function closingWords(deadline?: Date | null): string | null {
 }
 
 /** A programme in any list: photo, name, where, and what it costs you. */
-export function ProgramCard({ opp }: ProgramCardProps) {
-  // The school's photo, never the programme's poster (Nino, 2026-12-24: no banner-like pictures)
-  const img = opp.university?.coverUrl || LEVEL_IMAGE[opp.degreeLevel ?? ""] || DEFAULT_IMAGE
+export function ProgramCard({ opp, picture }: ProgramCardProps) {
+  // The school's photo or a study picture, never the programme's poster (Nino, 2026-12-24)
+  const img = picture ?? opp.university?.coverUrl ?? PICTURES[opp.id.length % PICTURES.length]
   // Photos kept on a partner's own server are shown as they are, not resized by us.
   const direct = !/images\.unsplash\.com|blob\.vercel-storage\.com|utfs\.io|ufs\.sh|uploadthing\.com/.test(img)
   const school = opp.university?.name ?? opp.organization

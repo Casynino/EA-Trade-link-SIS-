@@ -3,7 +3,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { PublicShell, PublicPageHeader } from "@/components/public/public-shell"
 import { LevelList } from "@/components/public/level-tiles"
-import { ProgramCard } from "@/components/public/program-card"
+import { ProgramCard, programPictures } from "@/components/public/program-card"
 import { fetchPrograms, countByLevel } from "@/lib/program-query"
 
 export const dynamic = "force-dynamic"
@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 export default async function ProgramsPage() {
   const [counts, { programs }] = await Promise.all([countByLevel(), fetchPrograms({ take: 6 })])
+  const pictures = programPictures(programs)
 
   return (
     <PublicShell>
@@ -35,8 +36,8 @@ export default async function ProgramsPage() {
             Open now<span className="site-dot">.</span>
           </h2>
           <div className="site-grid">
-            {programs.map((p) => (
-              <ProgramCard key={p.id} opp={p} />
+            {programs.map((p, i) => (
+              <ProgramCard key={p.id} opp={p} picture={pictures[i]} />
             ))}
           </div>
         </section>

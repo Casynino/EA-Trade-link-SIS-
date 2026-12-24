@@ -5,7 +5,7 @@ import { PublicShell } from "@/components/public/public-shell"
 import { Hero, type HeroSlide } from "@/components/public/hero"
 import { Reveal } from "@/components/public/reveal"
 import { LevelList } from "@/components/public/level-tiles"
-import { ProgramCard } from "@/components/public/program-card"
+import { ProgramCard, programPictures } from "@/components/public/program-card"
 import { UniversityCard } from "@/components/public/university-card"
 import { ListingCard } from "@/components/public/listing-card"
 import { fetchPrograms, countByLevel, STUDY_TYPE } from "@/lib/program-query"
@@ -103,6 +103,8 @@ export default async function HomePage() {
       : []),
   ]
 
+  const pictures = programPictures(programs.slice(0, 6))
+
   return (
     <PublicShell overHero>
       <Hero slides={slides} />
@@ -118,8 +120,8 @@ export default async function HomePage() {
         <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
           <SectionHead title="Open now" href="/programs" link="All programmes" />
           <div className="site-rail">
-            {programs.slice(0, 6).map((p) => (
-              <ProgramCard key={p.id} opp={p} />
+            {programs.slice(0, 6).map((p, i) => (
+              <ProgramCard key={p.id} opp={p} picture={pictures[i]} />
             ))}
           </div>
         </Reveal>
