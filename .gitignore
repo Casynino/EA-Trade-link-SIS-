@@ -40,3 +40,6 @@ public/uploads/
 
 # Downloaded partner catalogue (large, re-creatable with scripts/catalog)
 .catalog/
+
+# files people upload on a local machine (private documents)
+/public/uploads/

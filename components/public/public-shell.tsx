@@ -2,6 +2,7 @@ import { PublicNav } from "./public-nav"
 import { PublicFooter } from "./public-footer"
 import { archivo, instrument } from "@/lib/site-fonts"
 import { SiteSky } from "./site-sky"
+import { WhatsAppButton } from "./whatsapp"
 
 /**
  * Chrome shared by every public page. `overHero` lets the header lie over a
@@ -20,6 +21,7 @@ export function PublicShell({
       <PublicNav overHero={overHero} />
       <main className="flex-1">{children}</main>
       <PublicFooter />
+      <WhatsAppButton />
       {/* room for the skyline at the end of every page */}
       <div data-skyline-view aria-hidden="true" className="site-sky-room" />
     </div>

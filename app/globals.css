@@ -452,28 +452,41 @@ a:hover > .site-photo img, a:focus-visible > .site-photo img { transform: scale(
   transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 .reveal.in { opacity: 1; transform: none; }
 
-/* Hero words slide up one after another when a slide comes in */
-/* Home banner: the live scene fills it and the words lie over its sky and far plain. Upright windows put the
-   words at the top; wide windows put them on the left, with the lit middle of the scene to the right. */
-.hero { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100svh; min-height: 600px; overflow: hidden; background: var(--night); }
+/* Home banner: our film fills the whole screen (and runs on under a phone's toolbar). The words are placed like
+   JOVA's opening. The film is fitted to the foot of the screen, so the hall's roof is always at a known height:
+   `--roof` is that height, and the words stand just above it.
+   Upright screens: the tall film (1:2, roof at 39% of its height), words in the sky above the hall.
+   In-between windows: the wide film with the hall in the middle (16:9, roof at 62%), words above it.
+   Wide screens: the hall stands to the right, the words low on the left. */
+.hero { position: relative; isolation: isolate; height: 100svh; min-height: 560px; overflow: hidden; background: var(--night); --roof: max(78vw, 39lvh); }
+@supports (height: 100lvh) { .hero { height: 100lvh; } }
 .hero-film { position: absolute; inset: 0; z-index: -2; }
-.hero-words { position: relative; z-index: 1; padding-top: calc(60px + env(safe-area-inset-top) + 4svh); text-shadow: 0 1px 22px rgba(7, 11, 28, 0.8), 0 0 3px rgba(7, 11, 28, 0.55); }
-.hero-title { font-size: clamp(2.4rem, 10.6vw, 4.2rem); }
-.hero-text { max-width: 17rem; }
-.hero-tabs { position: absolute; inset-inline: 0; bottom: 0; z-index: 1; }
-.hero-wide { display: none; }
-@media (min-aspect-ratio: 13/20) {
-  .hero-title { font-size: clamp(2.4rem, 8.4vw, 4.2rem); }
-  .hero-text { max-width: 24rem; }
+.hero-shade { background: linear-gradient(to bottom, rgba(5, 8, 20, 0.55), rgba(5, 8, 20, 0.12) 38%, transparent 56%); }
+.hero-words { position: absolute; inset-inline: 0; bottom: calc(var(--roof) + 8svh); z-index: 1; text-shadow: 0 1px 22px rgba(7, 11, 28, 0.7), 0 0 3px rgba(7, 11, 28, 0.5); }
+.hero-title { font-size: var(--tall); line-height: 0.98; }
+.hero-accent { font-size: 1.3em; line-height: 0.92; padding-bottom: 0.12em; }
+.hero-text { display: none; }
+.hero-tabs { position: absolute; inset-inline: 0; z-index: 1; display: flex; justify-content: center; gap: 6px; bottom: calc(100lvh - 100dvh + env(safe-area-inset-bottom) + 10px); }
+@media (min-aspect-ratio: 7/10) {
+  .hero { --roof: max(62lvh, 34.9vw); }
+  .hero-words { bottom: calc(var(--roof) + 3svh); }
+  .hero-title { font-size: min(var(--tall), 5.2svh); }
 }
 @media (min-aspect-ratio: 5/4) {
-  .hero-words { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 12svh; }
-  .hero-title { font-size: clamp(2.5rem, 6.4vw, 5.4rem); }
-  .hero-text { max-width: min(28rem, 34vw); }
-  .hero-wide { display: block; }
+  .hero-shade { background: linear-gradient(to bottom, rgba(5, 8, 20, 0.5), transparent 30%), linear-gradient(to right, rgba(5, 8, 20, 0.82), rgba(5, 8, 20, 0.5) 30%, transparent 52%); }
+  .hero-words { bottom: 13svh; }
+  .hero-title { font-size: var(--wide); }
+  .hero-text { display: block; margin-top: 1.1rem; max-width: min(27rem, 34vw); font-size: 1.12rem; line-height: 1.55; color: rgba(243, 241, 234, 0.9); }
 }
 
-/* Sign-in pages: the live scene fills the page behind the form. */
+/* The WhatsApp card (components/public/whatsapp.tsx) */
+@keyframes ask-fade { from { opacity: 0; } }
+@keyframes ask-card { from { opacity: 0; transform: translateY(10px) scale(0.94); } }
+.ask-fade { animation: ask-fade 0.2s ease both; }
+.ask-card { animation: ask-card 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ask-fade, .ask-card { animation: none; } }
+
+/* Sign-in pages: the film fills the page behind the form. */
 .gate-film { position: fixed; inset: 0; z-index: -2; }
 
 /* The public site's background (components/public/site-sky.tsx): the evening sky, and EA's skyline at the foot. */

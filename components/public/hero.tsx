@@ -1,16 +1,16 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
-import { Scene } from "./scene"
+import { Film } from "./film"
 
 export interface HeroSlide {
   /** First line, set in wide heavy capitals. */
   title: string
   /** Second line, set in gold italics. */
   accent: string
-  /** One short sentence. */
+  /** One short sentence (wide screens only: a phone gets few words). */
   line: string
   href: string
   link: string
@@ -18,21 +18,26 @@ export interface HeroSlide {
 
 const EVERY_MS = 10_000
 
-/**
- * The opening of the site: our own scene of Guangzhou, drawn live by the page, with the header
- * over it. On a computer the hall stands to the right and the words to the
- * left; on phones and upright windows the words stand on top and the film sits
- * under them (the three arrangements are in globals.css, `.hero`). The words
- * change every ten seconds so each side of the business gets its turn.
- */
-/** The words lie on the left: towers standing in this share of the width must stay under them. */
-const HERO_SPAN: [number, number] = [0, 0.85]
+/** The capitals on one line, or two when that makes the longest line shorter (STUDY / ABROAD). */
+function lines(title: string) {
+  const w = title.trim().split(/\s+/)
+  let best = [w.join(" ")]
+  if (best[0].length > 7) for (let i = 1; i < w.length; i++) {
+    const two = [w.slice(0, i).join(" "), w.slice(i).join(" ")]
+    if (Math.max(...two.map((l) => l.length)) < Math.max(...best.map((l) => l.length))) best = two
+  }
+  return best
+}
 
+/**
+ * The opening of the site: our film of the university at night fills the whole screen, with the header over it.
+ * The words are set like JOVA's opening: on a phone they stand in the sky just above the hall (title and link
+ * only); on a wide screen they stand low on the left with the hall to the right. Their size follows the longest
+ * line and the height of the screen, so they fit every window (the arrangements are in globals.css, `.hero`).
+ * The words change every ten seconds so each side of the business gets its turn.
+ */
 export function Hero({ slides }: { slides: HeroSlide[] }) {
   const [at, setAt] = useState(0)
-  const words = useRef<HTMLDivElement>(null)
-  // How far down the words reach inside the banner: the scene keeps its buildings below that line.
-  const clear = () => (words.current ? words.current.offsetTop + words.current.offsetHeight : 0)
 
   useEffect(() => {
     if (slides.length < 2) return
@@ -45,33 +50,26 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
   }, [slides.length, at])
 
   const slide = slides[at]
+  const caps = lines(slide.title)
+  const longest = Math.max(...caps.map((l) => l.length), slide.accent.length * 0.56, 6)
 
   return (
     <section className="hero" aria-roledescription="carousel" aria-label="What EA Trade Link does">
-      <Scene className="hero-film" side clear={clear} span={HERO_SPAN} />
-
+      <Film shot="home" className="hero-film" />
       {/* Darker sky behind the header and the words; on wide windows the left side too */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-[1] h-[58%] bg-gradient-to-b from-[#070b1c]/85 via-[#070b1c]/35 to-transparent" aria-hidden />
-      <div className="hero-wide pointer-events-none absolute inset-y-0 left-0 -z-[1] w-[64%] bg-gradient-to-r from-[#070b1c]/95 via-[#070b1c]/70 to-transparent" aria-hidden />
-      {/* The foot of the picture runs into the page */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-[#070b1c] to-transparent" aria-hidden />
+      <div className="hero-shade pointer-events-none absolute inset-0 -z-[1]" aria-hidden />
 
-      <div ref={words} className="hero-words site-wrap">
-        <div key={at} aria-live="polite" className="max-w-[36rem]">
-          <h1 className="hero-title site-display [text-shadow:0_2px_28px_rgba(4,7,20,0.55)]">
-            <span className="site-rise block">{slide.title}</span>
-            <span className="site-serif site-rise block text-[1.06em] leading-[1.02]" style={{ animationDelay: "0.12s" }}>
-              {slide.accent}
-            </span>
+      <div className="hero-words site-wrap">
+        <div key={at} aria-live="polite" style={{ "--tall": `min(${(92 / longest).toFixed(2)}vw, 7.6svh, 5.5rem)`, "--wide": `min(${(40 / longest).toFixed(2)}vw, 12.5svh, 8rem)` } as React.CSSProperties}>
+          <h1 className="hero-title site-display">
+            {caps.map((l, i) => (
+              <span key={l} className="site-rise block" style={{ animationDelay: `${i * 0.11}s` }}>{l}</span>
+            ))}
+            <span className="hero-accent site-serif site-rise block" style={{ animationDelay: `${caps.length * 0.11}s` }}>{slide.accent}</span>
           </h1>
-          <p
-            className="hero-text site-rise mt-4 text-[15px] leading-relaxed sm:text-[16px]"
-            style={{ color: "rgba(243,241,234,0.86)", animationDelay: "0.24s" }}
-          >
-            {slide.line}
-          </p>
-          <div className="site-rise mt-5" style={{ animationDelay: "0.34s" }}>
-            <Link href={slide.href} className="site-link !text-[15px]">
+          <p className="hero-text site-rise" style={{ animationDelay: "0.3s" }}>{slide.line}</p>
+          <div className="site-rise mt-3 lg:mt-6" style={{ animationDelay: "0.4s" }}>
+            <Link href={slide.href} className="site-link !text-[16px]">
               {slide.link}
               <ArrowRight className="h-4 w-4" />
             </Link>
@@ -80,25 +78,12 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
       </div>
 
       {slides.length > 1 && (
-        <div className="hero-tabs site-wrap pb-4 sm:pb-6">
-          <div className="flex gap-2" role="tablist" aria-label="Slides">
-            {slides.map((s, i) => (
-              <button
-                key={s.href}
-                type="button"
-                role="tab"
-                aria-selected={i === at}
-                aria-label={`${s.title} ${s.accent}`}
-                onClick={() => setAt(i)}
-                className="flex h-11 flex-1 items-center sm:max-w-[72px]"
-              >
-                <span
-                  className="block h-[2px] w-full rounded-full transition-colors duration-500"
-                  style={{ background: i === at ? "var(--gold)" : "rgba(243,241,234,0.3)" }}
-                />
-              </button>
-            ))}
-          </div>
+        <div className="hero-tabs" role="tablist" aria-label="Slides">
+          {slides.map((s, i) => (
+            <button key={s.href} type="button" role="tab" aria-selected={i === at} aria-label={`${s.title} ${s.accent}`} onClick={() => setAt(i)} className="grid h-8 place-items-center px-0.5">
+              <span className="block h-[2px] rounded-full transition-all duration-500" style={{ width: i === at ? 32 : 16, background: i === at ? "#fff" : "rgba(255,255,255,0.45)" }} />
+            </button>
+          ))}
         </div>
       )}
     </section>
