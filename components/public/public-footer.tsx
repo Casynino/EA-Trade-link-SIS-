@@ -17,12 +17,7 @@ export function PublicFooter() {
   return (
     <footer className="site-rule mt-20">
       <div className="site-wrap py-10 md:flex md:items-start md:justify-between md:gap-12">
-        <div>
-          <Wordmark />
-          <p className="site-dim mt-3 max-w-[18rem] text-[14px] leading-relaxed">
-            Study abroad and business with China, handled from Tanzania.
-          </p>
-        </div>
+        <Wordmark />
 
         <div className="mt-8 md:mt-1">
           <nav aria-label="Pages">
