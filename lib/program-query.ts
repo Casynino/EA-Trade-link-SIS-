@@ -119,6 +119,16 @@ async function inListOrder(ids: string[]): Promise<string[]> {
   return ids.sort((a, b) => (at.get(a) ?? -1) - (at.get(b) ?? -1) || (a < b ? -1 : 1))
 }
 
+async function orderedIds(where: Where): Promise<string[]> {
+  const found = await db.opportunity.findMany({ where, select: { id: true } })
+  return inListOrder(found.map((r) => r.id))
+}
+
+// `key` is the filter written out as text: it is what tells one kept list from another.
+const keptIds = unstable_cache((key: string, where: Where) => orderedIds(where), ["programme-list-v1"], {
+  revalidate: 300,
+})
+
 /**
  * Loads one page of programmes and the filter options that apply to the level
  * being browsed. Filtering, counting and paging all happen in the database.
@@ -180,12 +190,16 @@ export async function fetchPrograms(filters: ProgramFilters) {
         db.opportunity.count({ where }),
       ])
     : (async () => {
-        const found = await db.opportunity.findMany({ where, select: { id: true } })
-        const ids = (await inListOrder(found.map((r) => r.id))).slice((page - 1) * take, page * take)
-        const rows = await db.opportunity.findMany({ where: { id: { in: ids } }, include })
+        // The ordered list of one view (a level, a funding, a city...) is kept for five minutes:
+        // working it out reads every matching programme, and a level holds thousands. A search
+        // is worked out fresh, since no two are alike. A programme switched off in those five
+        // minutes still drops out at once, because the page itself is read fresh below.
+        const ordered = q ? await orderedIds(where) : await keptIds(JSON.stringify(where), where)
+        const ids = ordered.slice((page - 1) * take, page * take)
+        const rows = await db.opportunity.findMany({ where: { id: { in: ids }, isActive: true }, include })
         const byId = new Map(rows.map((r) => [r.id, r]))
         const inOrder = ids.map((id) => byId.get(id)).filter((r): r is (typeof rows)[number] => Boolean(r))
-        return [inOrder, found.length] as const
+        return [inOrder, ordered.length] as const
       })()
 
   const [[programs, total], totalForLevel, schoolCities, looseCities, fieldRows] = await Promise.all([
