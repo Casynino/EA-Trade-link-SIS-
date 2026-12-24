@@ -31,7 +31,7 @@ export function TrendChart({ data, keys, empty }: { data: Record<string, string 
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 6, right: 4, left: -22, bottom: 0 }}>
             <defs>{keys.map((k, i) => <linearGradient key={k.key} id={`area-${k.key}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={SERIES[i]} stopOpacity={0.42} /><stop offset="100%" stopColor={SERIES[i]} stopOpacity={0.03} /></linearGradient>)}</defs>
-            <CartesianGrid stroke="rgba(243,241,234,0.06)" vertical={false} />
+            <CartesianGrid stroke="rgba(243,241,234,0.08)" strokeDasharray="3 4" />
             <XAxis dataKey="day" {...axis} interval="preserveStartEnd" minTickGap={28} />
             <YAxis {...axis} allowDecimals={false} width={48} />
             <Tooltip {...tip} />
@@ -52,7 +52,7 @@ export function MonthBars({ data, keys, empty }: { data: Record<string, string |
       <div className="h-[220px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 4, left: -8, bottom: 0 }} barCategoryGap="28%">
-            <CartesianGrid stroke="rgba(243,241,234,0.06)" vertical={false} />
+            <CartesianGrid stroke="rgba(243,241,234,0.08)" strokeDasharray="3 4" />
             <XAxis dataKey="month" {...axis} />
             <YAxis {...axis} tickFormatter={compact} width={48} />
             <Tooltip {...tip} cursor={{ fill: "rgba(243,241,234,0.05)" }} formatter={(v: number) => "TZS " + Math.round(v).toLocaleString("en-US")} />

@@ -36,7 +36,7 @@ const TYPE_COLORS: Record<string, string> = {
   APPLICATION_COMPLETED:  "#34d399",
 }
 
-export function NotificationBell() {
+export function NotificationBell({ glass = false }: { glass?: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -94,7 +94,9 @@ export function NotificationBell() {
       {/* Bell button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+        className={glass
+          ? "relative grid size-9 place-items-center rounded-full bg-black/25 text-white/80 ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-black/40 hover:text-white"
+          : "relative flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"}
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4" />

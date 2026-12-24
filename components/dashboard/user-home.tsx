@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowLeftRight, ArrowRight, Check, Factory, Plane, Search } from "lucide-react"
 import { STUDY_STAGES } from "@/lib/study-process"
 import { cn } from "@/lib/utils"
-import { count, Empty, Panel, Pill, Rows, Stat, tzs } from "./kit"
+import { Alerts, count, Empty, Hello, Panel, Pill, Rows, Stat, tzs } from "./kit"
 
 export type UserHome = {
   kind: "STUDENT" | "BUSINESS"
@@ -38,28 +38,14 @@ export function UserHomeView({ data }: { data: UserHome }) {
 
   return (
     <div className="dash">
-      <section className="dash-panel relative overflow-hidden p-5 sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(60% 120% at 100% 0%, rgba(212,175,55,0.16), transparent 70%)" }} />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[12.5px] text-white/50">{student ? "Your study file" : "Your business desk"}</p>
-            <h1 className="dash-display mt-2 text-[30px] leading-[1.05] text-white sm:text-[40px]">Karibu, {data.name}<span className="text-[#d4af37]">.</span></h1>
-            <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-white/65">{line}</p>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Link href={main.href} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#d4af37] px-5 text-[13.5px] font-semibold text-[#070b1c] hover:opacity-90">{main.label}<ArrowRight className="h-4 w-4" /></Link>
-            <Link href={second.href} className="inline-flex h-11 items-center rounded-full border border-white/20 px-5 text-[13.5px] font-semibold text-white hover:border-white/45">{second.label}</Link>
-          </div>
-        </div>
-      </section>
+      <Hello name={data.name} line={line} />
 
-      {data.late > 0 && (
-        <Link href="/dashboard/applications" className="dash-panel flex items-center gap-3 px-4 py-3.5 hover:border-[#d4af37]/40">
-          <span className="dash-num flex h-9 min-w-9 items-center justify-center rounded-full bg-[#d4af37]/15 px-2 text-[14px] text-[#ecd27a]">{data.late}</span>
-          <span className="flex-1 text-[13.5px] leading-snug text-white/85">{data.late === 1 ? "One request is" : "Some requests are"} taking longer than usual. Our team is on it.</span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-white/35" />
-        </Link>
-      )}
+      {/* What to do next, and anything that is late */}
+      <Alerts rows={[
+        ...(data.late > 0 ? [{ key: "late", href: "/dashboard/applications", tone: "late" as const, label: `${data.late === 1 ? "One request is" : "Some requests are"} taking longer than usual. Our team is on it.`, value: String(data.late) }] : []),
+        { key: "main", href: main.href, label: main.label },
+        { key: "second", href: second.href, label: second.label, tone: "plain" as const },
+      ]} />
 
       {/* The steps of a study application, with the one reached */}
       {j && !j.stopped && (

@@ -54,13 +54,16 @@ export function Header({ userName, userImage }: { userName: string; userImage: s
     .filter(([path]) => pathname === path || pathname.startsWith(path + "/"))
     .sort((a, b) => b[0].length - a[0].length)[0]?.[1] ?? "EA Trade Link"
 
+  // The home pages open with their own banner (it carries the bell), so a computer shows no bar above it
+  const atHome = pathname === "/dashboard" || pathname === "/admin/dashboard" || pathname.startsWith("/start/reel/")
   const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(session?.user?.role ?? "")
   // Use server-passed values (always DB-fresh) for display; fall back to session for email
   const displayName  = userName  || session?.user?.name  || ""
   const displayImage = userImage || session?.user?.image || ""
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] lg:px-8" style={{ background: "rgba(5,8,20,0.45)", borderBottom: "1px solid rgba(243,241,234,0.06)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" }}>
+    <header className={`app-top sticky top-0 z-30 shrink-0 px-3 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))] lg:static lg:px-8 lg:pb-0 lg:pt-6 ${atHome ? "lg:hidden" : ""}`}>
+      <div className="flex h-12 items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0b1126]/75 px-2.5 backdrop-blur-xl lg:h-auto lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
       {/* Left: back button (mobile) + page title */}
       <div className="flex items-center gap-2 min-w-0">
         {showBack && (
@@ -74,7 +77,7 @@ export function Header({ userName, userImage }: { userName: string; userImage: s
           </button>
         )}
         <div>
-          <h1 className="truncate text-[15px] font-bold leading-none tracking-tight text-foreground">{title}</h1>
+          <h1 className="truncate text-[15px] font-bold leading-none tracking-tight text-foreground lg:text-2xl">{title}</h1>
         </div>
       </div>
 
@@ -100,10 +103,9 @@ export function Header({ userName, userImage }: { userName: string; userImage: s
         {/* Notification bell */}
         <NotificationBell />
 
-        {/* Divider */}
+        {/* The person's menu is the phone's: a computer has the name and Sign out at the foot of the side panel */}
+        <div className="flex items-center gap-1.5 lg:hidden">
         <div className="h-5 w-px bg-border mx-1" />
-
-        {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted transition-colors outline-none">
@@ -165,6 +167,8 @@ export function Header({ userName, userImage }: { userName: string; userImage: s
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
+      </div>
       </div>
     </header>
   )
