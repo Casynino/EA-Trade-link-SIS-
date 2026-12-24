@@ -71,7 +71,7 @@ export default async function HomePage() {
     },
     {
       title: "Do business",
-      accent: "with China",
+      accent: "in China",
       line: "Business visa, factory visits and product sourcing, arranged for you from Tanzania.",
       href: "/business",
       link: "Business services",

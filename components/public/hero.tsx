@@ -51,8 +51,8 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
       <Scene className="hero-film" side clear={clear} span={HERO_SPAN} />
 
       {/* Darker sky behind the header and the words; on wide windows the left side too */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[58%] bg-gradient-to-b from-[#070b1c]/85 via-[#070b1c]/35 to-transparent" aria-hidden />
-      <div className="hero-wide pointer-events-none absolute inset-y-0 left-0 -z-10 w-[56%] bg-gradient-to-r from-[#070b1c]/85 via-[#070b1c]/50 to-transparent" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-[1] h-[58%] bg-gradient-to-b from-[#070b1c]/85 via-[#070b1c]/35 to-transparent" aria-hidden />
+      <div className="hero-wide pointer-events-none absolute inset-y-0 left-0 -z-[1] w-[64%] bg-gradient-to-r from-[#070b1c]/95 via-[#070b1c]/70 to-transparent" aria-hidden />
       {/* The foot of the picture runs into the page */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-[#070b1c] to-transparent" aria-hidden />
 

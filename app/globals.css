@@ -457,7 +457,7 @@ a:hover > .site-photo img, a:focus-visible > .site-photo img { transform: scale(
    words at the top; wide windows put them on the left, with the lit middle of the scene to the right. */
 .hero { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100svh; min-height: 600px; overflow: hidden; background: var(--night); }
 .hero-film { position: absolute; inset: 0; z-index: -2; }
-.hero-words { position: relative; z-index: 1; padding-top: calc(60px + env(safe-area-inset-top) + 4svh); }
+.hero-words { position: relative; z-index: 1; padding-top: calc(60px + env(safe-area-inset-top) + 4svh); text-shadow: 0 1px 22px rgba(7, 11, 28, 0.8), 0 0 3px rgba(7, 11, 28, 0.55); }
 .hero-title { font-size: clamp(2.4rem, 10.6vw, 4.2rem); }
 .hero-text { max-width: 17rem; }
 .hero-tabs { position: absolute; inset-inline: 0; bottom: 0; z-index: 1; }
@@ -476,6 +476,34 @@ a:hover > .site-photo img, a:focus-visible > .site-photo img { transform: scale(
 /* Sign-in pages: the live scene fills the page behind the form. */
 .gate-film { position: fixed; inset: 0; z-index: -2; }
 
+/* The public site's background (components/public/site-sky.tsx): the evening sky, and EA's skyline at the foot. */
+.site-sky { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, #060a1c 0%, #0d1033 55%, #3b2444 100%); }
+.site-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease; }
+.site-sky canvas[data-live] { opacity: 1; }
+.site-sky svg { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: var(--skyline); opacity: calc(0.42 + 0.58 * var(--seen, 0)); }
+.site { --skyline: clamp(150px, 30svh, 290px); }
+.site-sky-room { height: var(--skyline); }
+@keyframes site-sky-window { 0%, 42%, 100% { opacity: 0.8; } 50%, 92% { opacity: 0.08; } }
+@keyframes site-sky-beacon { 0%, 70%, 100% { opacity: 0.15; } 80%, 90% { opacity: 1; } }
+.site-sky-w1 { animation: site-sky-window 13s steps(1) infinite; }
+.site-sky-w2 { animation: site-sky-window 19s steps(1) -7s infinite; }
+.site-sky-w3 { animation: site-sky-window 29s steps(1) -11s infinite; }
+.site-sky-beacon { animation: site-sky-beacon 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .site-sky-w1, .site-sky-w2, .site-sky-w3, .site-sky-beacon { animation: none; } }
+@media print { .site-sky { display: none; } }
+
+/* Content moves as it is scrolled to: cards rise and their picture settles, rows slide in. Browsers that
+   cannot tie motion to scrolling simply show everything in place. */
+@keyframes site-in { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
+@keyframes site-settle { from { scale: 1.14; } to { scale: 1; } }
+@keyframes site-row { from { opacity: 0; translate: -18px 0; } to { opacity: 1; translate: 0 0; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site main a.group:has(.site-photo) { animation: site-in linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    .site main .site-photo img { animation: site-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .site main .site-rule { animation: site-row linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
 @keyframes site-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 .site-rise { animation: site-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes site-drift { from { transform: scale(1.02); } to { transform: scale(1.09); } }

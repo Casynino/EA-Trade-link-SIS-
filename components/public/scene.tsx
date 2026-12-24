@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 
 /**
- * EA Trade Link's own moving scene: Guangzhou at dusk, with the university hall, the port, the fair, the
- * Canton Tower, EA's lorries and shuttles, the ships and the plane. The page draws it live (components/scene),
+ * EA Trade Link's own moving scene: the Pearl River at dusk, with the Canton Tower, the fair hall, Malaysia's
+ * twin towers, the university, EA's port, the ships and the plane. The page draws it live (components/scene),
  * so there is no film to download and it moves from the moment it is on screen. The page's words
  * must stay readable: `clear` says how far down they reach (pixels, or a function giving them), and `side`
  * puts them on the left of a wide screen with the scene on the right.
@@ -16,9 +16,9 @@ export function Scene({ className = "", clear, span, side = false }: { className
   clearRef.current = clear
 
   useEffect(() => {
-    let live: { start: () => void; stop: () => void; failed: boolean } | null = null
+    let live: { start: () => void; stop: () => void; destroy?: () => void; failed: boolean } | null = null
     let gone = false
-    import("@/components/scene/engine").then(({ default: scene }) => {
+    import("@/components/scene/city").then(({ default: scene }) => {
       if (gone || !canvas.current) return
       live = scene(canvas.current, { side, span, clear: () => { const c = clearRef.current; return typeof c === "function" ? c() : c ?? 0 } })
       live.start()
@@ -30,6 +30,7 @@ export function Scene({ className = "", clear, span, side = false }: { className
     return () => {
       gone = true
       live?.stop()
+      live?.destroy?.()
       document.removeEventListener("visibilitychange", seen)
     }
   }, [side])

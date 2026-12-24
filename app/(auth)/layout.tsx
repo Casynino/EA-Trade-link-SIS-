@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className={`site ${archivo.variable} ${instrument.variable} relative isolate min-h-dvh`}>
       <Scene className="gate-film" clear={300} span={GATE_SPAN} />
-      <div className="gate-shade pointer-events-none fixed inset-x-0 top-0 -z-10 h-[56svh] bg-gradient-to-b from-[#060a1a]/95 via-[#060a1a]/55 to-transparent" aria-hidden />
+      <div className="gate-shade pointer-events-none fixed inset-x-0 top-0 -z-[1] h-[56svh] bg-gradient-to-b from-[#060a1a]/95 via-[#060a1a]/55 to-transparent" aria-hidden />
 
       <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
         <header className="px-4 pt-2 sm:px-8 sm:pt-4">

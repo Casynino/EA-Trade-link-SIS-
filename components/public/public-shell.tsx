@@ -1,6 +1,7 @@
 import { PublicNav } from "./public-nav"
 import { PublicFooter } from "./public-footer"
 import { archivo, instrument } from "@/lib/site-fonts"
+import { SiteSky } from "./site-sky"
 
 /**
  * Chrome shared by every public page. `overHero` lets the header lie over a
@@ -15,11 +16,12 @@ export function PublicShell({
 }) {
   return (
     <div className={`site ${archivo.variable} ${instrument.variable} isolate flex min-h-screen flex-col`}>
-      {/* The same sky as the app, behind every public page: never a plain colour. */}
-      <div className="app-sky" aria-hidden="true" />
+      <SiteSky />
       <PublicNav overHero={overHero} />
       <main className="flex-1">{children}</main>
       <PublicFooter />
+      {/* room for the skyline at the end of every page */}
+      <div data-skyline-view aria-hidden="true" className="site-sky-room" />
     </div>
   )
 }
