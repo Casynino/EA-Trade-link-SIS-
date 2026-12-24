@@ -16,20 +16,14 @@ const LINKS = [
 ]
 
 /**
- * EA Trade Link's own logo: the blue link mark with the name beside it
- * (the client's logo, cut without "Company Limited" as Nino asked, 2026-12-24).
- * `mark` shows the round mark alone, for narrow places.
+ * EA Trade Link's name as it is drawn in the client's logo ("EA" over "Trade
+ * Link"). Nino, 2026-12-24: the words only, no round link icon and no
+ * "Company Limited". The browser tab icon is the letters "EA" on navy.
  */
-export function Wordmark({ className = "", mark = false }: { className?: string; mark?: boolean }) {
+export function Wordmark({ className = "" }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={mark ? "/brand/mark.png" : "/brand/logo-light.png"}
-      alt="EA Trade Link"
-      width={mark ? 192 : 516}
-      height={mark ? 192 : 168}
-      className={`block h-9 w-auto ${className}`}
-    />
+    <img src="/brand/words-light.png" alt="EA Trade Link" width={359} height={150} className={`block h-9 w-auto ${className}`} />
   )
 }
 

@@ -73,9 +73,9 @@ export function Sidebar({ accountType, userName, userRole }: SidebarProps) {
           <Link href="/" aria-label="EA Trade Link home" className={cn("min-w-0 flex-1", rail && "flex-none")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={rail ? "/brand/mark.png" : "/brand/logo-light.png"}
+              src={rail ? "/brand/ea-light.png" : "/brand/words-light.png"}
               alt="EA Trade Link"
-              className={cn("block w-auto", rail ? "h-9" : "h-8")}
+              className={cn("block w-auto", rail ? "h-5" : "h-8")}
             />
           </Link>
           <button
