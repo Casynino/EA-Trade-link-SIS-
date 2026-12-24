@@ -378,6 +378,7 @@ button, a { transition-property: color, background-color, border-color, box-shad
 /* Surfaces */
 .site-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
 .site-rule { border-top: 1px solid var(--line); }
+.site-line { border-bottom: 1px solid var(--line); }
 
 /* Buttons: one filled, one outlined, both pills */
 .site-btn, .site-btn-line {

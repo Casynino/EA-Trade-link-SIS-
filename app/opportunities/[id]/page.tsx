@@ -2,33 +2,16 @@ import { db } from "@/lib/db"
 import { auth } from "@/lib/auth"
 import { notFound } from "next/navigation"
 import Link from "next/link"
-import Image from "next/image"
+import { ArrowLeft, ArrowRight, Check } from "lucide-react"
 import { TYPE_CONFIG } from "@/lib/opp-types"
-import {
-  GraduationCap, MapPin, Clock, Users, CheckCircle2, ArrowLeft, ArrowRight,
-  Factory, Calendar, Globe2, Star, Award, FileText, AlertCircle,
-  TrendingUp, Briefcase, Plane, ShieldCheck, Home, DollarSign, X,
-  CreditCard, Info,
-} from "lucide-react"
-import { StarfieldBg } from "@/components/ui/starfield-bg"
+import { levelLabel } from "@/lib/study-levels"
 import { FUNDING_TYPE_META } from "@/types/scholarship"
 import type { ScholarshipFundingType } from "@/types/scholarship"
-import { parseFinancialModel, hasFinancialContent, FUNDING_TYPE_META as FM_META, CATEGORY_LABELS } from "@/lib/financial-model"
-import type { FinancialModel, BenefitItem } from "@/lib/financial-model"
+import { parseFinancialModel, hasFinancialContent, FUNDING_TYPE_META as FM_META } from "@/lib/financial-model"
+import type { FinancialModel } from "@/lib/financial-model"
 import { canApplyForOpp, requiredRoleForOpp } from "@/lib/opp-access"
 import { WrongRoleBlock } from "@/components/wrong-role-block"
-
-const FALLBACK_IMAGES: Record<string, string> = {
-  SCHOLARSHIP:      "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=1600&auto=format&fit=crop&q=80",
-  JOB:              "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=1600&auto=format&fit=crop&q=80",
-  BUSINESS_VISA:    "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&auto=format&fit=crop&q=80",
-  FACTORY_VISIT:    "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=1600&auto=format&fit=crop&q=80",
-  CANTON_FAIR:      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1600&auto=format&fit=crop&q=80",
-  TRADE_EXHIBITION: "https://images.unsplash.com/photo-1591115765373-5207764f72e7?w=1600&auto=format&fit=crop&q=80",
-  CONFERENCE:       "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=1600&auto=format&fit=crop&q=80",
-  EXCHANGE:         "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1600&auto=format&fit=crop&q=80",
-  PRODUCT_SOURCING: "https://images.unsplash.com/photo-1553413077-190dd305871c?w=1600&auto=format&fit=crop&q=80",
-}
+import { PublicShell } from "@/components/public/public-shell"
 
 const DOCS_REQUIRED: Record<string, string[]> = {
   SCHOLARSHIP:      ["Valid Passport (6+ months)", "Academic Transcripts", "High School / Degree Certificate", "Personal Statement", "Medical Certificate", "2x Passport Photos"],
@@ -42,24 +25,31 @@ const DOCS_REQUIRED: Record<string, string[]> = {
   PRODUCT_SOURCING: ["Valid Passport", "Company Registration (optional)", "Product Specifications", "Business Intent Letter"],
 }
 
-const glassCard = {
-  background: "rgba(255,255,255,0.04)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: "1rem",
-  backdropFilter: "blur(8px)",
-} as React.CSSProperties
+const APPLY_STEPS: [string, string][] = [
+  ["Send your certificate and results", "That is all you need to start."],
+  ["Get your pre-admission", "We check your results, confirm the school and send you a pre-admission from EA Trade Link."],
+  ["Complete your documents and pay the first registration fee", "You see the full document list for this programme. First payment: 4,000 RMB."],
+  ["We apply to the school", "You wait for your JW form and admission papers."],
+  ["Pay the remaining fees and get your visa", "Second registration payment 4,000 RMB, facilitation 200 USD and visa fee 200 USD."],
+]
+
+type Row = { label: string; sub?: string | null; value?: React.ReactNode }
+
+const longDate = (d: Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
 
 export default async function OpportunityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const [opp, session] = await Promise.all([
-    db.opportunity.findUnique({ where: { id } }),
+    db.opportunity.findUnique({
+      where: { id },
+      include: { university: { select: { name: true, slug: true, city: true, country: true, logoUrl: true } } },
+    }),
     auth(),
   ])
   if (!opp) notFound()
 
   const cfg = TYPE_CONFIG[opp.type] ?? TYPE_CONFIG.SCHOLARSHIP
-  const Icon = cfg.icon
-  const heroImg = opp.imageUrl || FALLBACK_IMAGES[opp.type] || FALLBACK_IMAGES.SCHOLARSHIP
+  const isStudy = opp.type === "SCHOLARSHIP"
   // The programme's own document list when it has one, else the usual list for its type.
   let ownDocs: string[] = []
   try {
@@ -82,756 +72,437 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
     })
   }
 
-  // For scholarships: fetch the rich scholarship record (same id) to get structured financials
+  // For scholarships: the rich scholarship record (same id) holds the structured financials
   let scholarshipFinancials: Record<string, unknown> | null = null
   let scholarshipData: Record<string, unknown> | null = null
-  if (opp.type === "SCHOLARSHIP") {
+  if (isStudy) {
     const sch = await db.scholarship.findUnique({ where: { id } })
     if (sch) {
-      scholarshipData = {
-        financialsJson:            sch.financialsJson,
-        requirementsJson:          sch.requirementsJson,
-        applicationHighlightsJson: sch.applicationHighlightsJson,
-        admissionProcessJson:      sch.admissionProcessJson,
-        majorsJson:                sch.majorsJson,
-        language:                  sch.language,
-        duration:                  sch.duration,
-        ageRange:                  sch.ageRange,
-        intake:                    sch.intake,
-      }
+      scholarshipData = { language: sch.language, duration: sch.duration, ageRange: sch.ageRange, intake: sch.intake }
       try { scholarshipFinancials = JSON.parse(sch.financialsJson || "{}") } catch { /* legacy */ }
     }
   }
 
   const tags: string[] = (() => { try { return JSON.parse(opp.tags || "[]") } catch { return [] } })()
-  const financialModel = parseFinancialModel(opp.financialModel)
+  const parsedModel = parseFinancialModel(opp.financialModel)
+  const financialModel = parsedModel && hasFinancialContent(parsedModel) ? parsedModel : null
   const deadline = opp.deadline ? new Date(opp.deadline) : null
   const daysLeft = deadline ? Math.ceil((deadline.getTime() - Date.now()) / 86400000) : null
   const isUrgent = daysLeft !== null && daysLeft <= 14 && daysLeft >= 0
 
-  return (
-    <div className="min-h-screen relative" style={{ background: "#05091a" }}>
-      <StarfieldBg opacity={0.45} />
+  const school = opp.university?.name ?? opp.organization
+  const place = opp.university ? `${opp.university.city}, ${opp.university.country}` : opp.location
+  const back = isStudy
+    ? { href: "/programs", label: "Programmes" }
+    : opp.type === "JOB"
+      ? { href: "/jobs", label: "Jobs" }
+      : { href: "/business", label: "Business" }
+  const kicker = [isStudy ? levelLabel(opp.degreeLevel) : cfg.label, ...tags.slice(0, 3)].filter(Boolean).join(" · ")
 
-      {/* Nav */}
-      <nav
-        className="sticky top-0 z-40 flex items-center justify-between px-6 py-3.5"
-        style={{
-          background: "rgba(5,9,26,0.88)",
-          borderBottom: "1px solid rgba(255,255,255,0.07)",
-          backdropFilter: "blur(16px)",
-        }}
-      >
-        <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg"
-            style={{ background: "rgba(212,175,55,0.15)", border: "1px solid rgba(212,175,55,0.3)" }}>
-            <Globe2 className="h-4 w-4" style={{ color: "#D4AF37" }} />
-          </div>
-          <span className="font-bold text-sm" style={{ color: "#D4AF37" }}>EA Trade Link</span>
+  const facts: Row[] = [
+    deadline ? { label: "Apply by", value: longDate(deadline), sub: isUrgent ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left` : null } : null,
+    opp.startDate ? { label: "Starts", value: new Date(opp.startDate).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) } : null,
+    opp.slots ? { label: "Places", value: String(opp.slots) } : null,
+  ].filter(Boolean) as Row[]
+
+  const details: Row[] = (
+    isStudy
+      ? [
+          opp.degreeLevel ? { label: "Level", value: levelLabel(opp.degreeLevel) } : null,
+          opp.fieldOfStudy ? { label: "Field", value: opp.fieldOfStudy } : null,
+          scholarshipData?.language ? { label: "Language", value: String(scholarshipData.language) } : null,
+          scholarshipData?.duration ? { label: "Duration", value: String(scholarshipData.duration) } : null,
+          scholarshipData?.ageRange ? { label: "Age", value: String(scholarshipData.ageRange) } : null,
+          scholarshipData?.intake ? { label: "Intake", value: String(scholarshipData.intake) } : null,
+        ]
+      : opp.type === "JOB"
+        ? [
+            opp.salary ? { label: "Salary", value: opp.salary } : null,
+            opp.jobType ? { label: "Job type", value: opp.jobType } : null,
+            opp.contractDuration ? { label: "Contract", value: opp.contractDuration } : null,
+          ]
+        : opp.type === "FACTORY_VISIT"
+          ? [
+              opp.visitDuration ? { label: "Duration", value: opp.visitDuration } : null,
+              opp.groupSizeMax ? { label: "Group size", value: `Up to ${opp.groupSizeMax} people` } : null,
+            ]
+          : [
+              opp.eventDates ? { label: "Dates", value: opp.eventDates } : null,
+              opp.venue ? { label: "Venue", value: opp.venue } : null,
+              opp.registrationFee ? { label: "Registration", value: opp.registrationFee } : null,
+            ]
+  ).filter(Boolean) as Row[]
+
+  const requirements = opp.requirements
+    ? opp.requirements.split(opp.requirements.includes("\n") ? /\n+/ : ",").map((r) => r.trim()).filter(Boolean)
+    : []
+  const covered = [
+    opp.tuitionCovered ? "Full tuition" : null,
+    opp.livingAllowance ? "Living allowance" : null,
+    opp.flightTicket ? "Flight ticket" : null,
+  ].filter(Boolean) as string[]
+
+  return (
+    <PublicShell>
+      <header className="site-wrap pt-8 sm:pt-12">
+        <Link href={back.href} className="site-dim inline-flex min-h-9 items-center gap-1.5 text-[13.5px] transition-colors hover:text-[color:var(--ink)]">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          {back.label}
         </Link>
-        <div className="flex items-center gap-2">
-          {session ? (
-            <Link href="/dashboard"
-              className="rounded-xl px-4 py-2 text-xs font-bold transition-all hover:scale-105"
-              style={{ background: "#D4AF37", color: "#05091a" }}>
-              My Dashboard
-            </Link>
-          ) : (
-            <>
-              <Link href="/login"
-                className="rounded-xl px-3 py-2 text-xs font-medium transition-colors"
-                style={{ color: "rgba(255,255,255,0.6)" }}>
-                Sign in
+        {kicker && <p className="site-gold mt-5 text-[13.5px] font-medium">{kicker}</p>}
+        <h1 className="site-h1 mt-2 max-w-3xl">{opp.title}</h1>
+        <div className="mt-4 flex items-center gap-3">
+          {opp.university?.logoUrl && (
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={opp.university.logoUrl} alt="" className="h-full w-full object-contain" />
+            </span>
+          )}
+          <p className="min-w-0 text-[15px] leading-snug">
+            {opp.university ? (
+              <Link href={`/universities/${opp.university.slug}`} className="font-medium underline-offset-4 hover:underline">
+                {school}
               </Link>
-              <Link href="/register"
-                className="rounded-xl px-4 py-2 text-xs font-bold transition-all hover:scale-105"
-                style={{ background: "#D4AF37", color: "#05091a" }}>
-                Register Free
-              </Link>
-            </>
+            ) : (
+              <span className="font-medium">{school}</span>
+            )}
+            <span className="site-dim block">{place}</span>
+          </p>
+        </div>
+      </header>
+
+      <div className="site-wrap grid gap-x-16 gap-y-2 pt-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Applying: first thing on a phone, beside the page on a wide screen */}
+        <aside className="lg:sticky lg:top-24 lg:order-2 lg:self-start">
+          {facts.length > 0 && <Rows items={facts} first />}
+          <div className={facts.length > 0 ? "pt-6" : ""}>
+            {session && !userCanApply && requiredRole ? (
+              <WrongRoleBlock currentRole={accountType as "STUDENT" | "BUSINESS"} requiredRole={requiredRole} variant="inline" />
+            ) : userApplication ? (
+              <>
+                <p className="flex items-center gap-2 text-[15px] font-medium">
+                  <Check className="site-gold h-4 w-4" />
+                  You have applied
+                </p>
+                <p className="site-dim mt-1 text-[14px]">
+                  Status: {userApplication.status.replace(/_/g, " ").toLowerCase()}
+                </p>
+                <Link href={`/dashboard/applications/${userApplication.id}`} className="site-btn mt-5">
+                  Track your application
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href={session ? `/apply/${opp.id}` : `/login?redirect=/apply/${opp.id}`}
+                  className="site-btn min-w-[9.5rem]"
+                >
+                  Apply
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <p className="site-dim mt-3 text-[13.5px] leading-relaxed">
+                  {session
+                    ? "No fees until your application is accepted."
+                    : "You apply with a free account. No fees until your application is accepted."}
+                </p>
+              </>
+            )}
+          </div>
+        </aside>
+
+        <div className="min-w-0 lg:order-1">
+          {opp.imageUrl && (
+            <div className="site-photo mb-8 mt-8 max-w-2xl lg:mt-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={opp.imageUrl} alt="" className="block h-auto w-full" />
+            </div>
+          )}
+
+          <div className={`site-dim max-w-2xl space-y-4 whitespace-pre-line text-[15.5px] leading-relaxed ${opp.imageUrl ? "" : "mt-8 lg:mt-0"}`}>
+            {opp.description.split(/\n{2,}/).map((para, i) => (
+              <p key={i}>{para.trim()}</p>
+            ))}
+          </div>
+
+          {financialModel && <FinancialModelSection model={financialModel} />}
+
+          {isStudy && scholarshipFinancials && <ScholarshipFinancialSection fin={scholarshipFinancials} />}
+
+          {/* Scholarships without the structured record: the written summary */}
+          {isStudy && !scholarshipFinancials && (opp.benefits || (!financialModel && covered.length > 0)) && (
+            <Section title={financialModel ? "Scholarship in short" : "What is covered"}>
+              {opp.benefits && <p className="site-dim max-w-2xl whitespace-pre-line text-[15px] leading-relaxed">{opp.benefits}</p>}
+              {!financialModel && covered.length > 0 && (
+                <div className={opp.benefits ? "mt-4" : ""}>
+                  <Rows items={covered.map((label) => ({ label, value: <Covered /> }))} />
+                </div>
+              )}
+            </Section>
+          )}
+
+          {!isStudy && opp.benefits && (
+            <Section title="What you get">
+              <p className="site-dim max-w-2xl whitespace-pre-line text-[15px] leading-relaxed">{opp.benefits}</p>
+            </Section>
+          )}
+
+          {details.length > 0 && (
+            <Section title={isStudy ? "The programme" : opp.type === "JOB" ? "The job" : "Details"}>
+              <Rows items={details} />
+            </Section>
+          )}
+
+          {requirements.length > 0 && (
+            <Section title="Requirements">
+              <ul className="max-w-2xl">
+                {requirements.map((r, i) => (
+                  <li key={i} className="site-line flex gap-3 py-3 text-[15px] leading-relaxed">
+                    <span className="site-gold shrink-0" aria-hidden>–</span>
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          {/* Study programmes: how applying works with us. The full document
+              list is given after the pre-admission, so it is not listed here. */}
+          {isStudy && (
+            <Section title="How to apply">
+              <ol className="max-w-2xl">
+                {APPLY_STEPS.map(([title, text], i) => (
+                  <li key={title} className="site-line flex gap-4 py-3.5">
+                    <span className="site-gold w-4 shrink-0 text-[15px] font-semibold tabular-nums">{i + 1}</span>
+                    <div>
+                      <p className="text-[15px] font-medium leading-snug">{title}</p>
+                      <p className="site-dim mt-1 text-[14.5px] leading-relaxed">{text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="site-dim mt-4 text-[13.5px]">
+                You pay in Tanzanian shillings by mobile money, at our rate of the day.
+              </p>
+            </Section>
+          )}
+
+          {!isStudy && docs.length > 0 && (
+            <Section title="Documents you need">
+              <ul className="grid max-w-2xl gap-x-10 sm:grid-cols-2">
+                {docs.map((doc, i) => (
+                  <li key={i} className="site-line py-3 text-[15px]">{doc}</li>
+                ))}
+              </ul>
+            </Section>
           )}
         </div>
-      </nav>
-
-      {/* Hero */}
-      <div className="relative h-[320px] sm:h-[400px] overflow-hidden">
-        <Image src={heroImg} alt={opp.title} fill className="object-cover opacity-40" priority sizes="100vw" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#05091a] via-[#05091a]/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#05091a]/60 to-transparent" />
-        <div className="absolute inset-0 flex flex-col justify-end pb-8 px-6 max-w-6xl mx-auto w-full">
-          <Link href="/" className="flex items-center gap-1.5 text-sm mb-4 w-fit transition-colors"
-            style={{ color: "rgba(255,255,255,0.5)" }}
-            onMouseEnter={undefined}>
-            <ArrowLeft className="h-3.5 w-3.5" />Back to opportunities
-          </Link>
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              style={{ background: "rgba(96,165,250,0.12)", color: "#60a5fa", border: "1px solid rgba(96,165,250,0.25)" }}>
-              <Icon className="h-3.5 w-3.5" />{cfg.label}
-            </span>
-            {opp.isFeatured && (
-              <span className="flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
-                style={{ background: "rgba(212,175,55,0.15)", color: "#D4AF37", border: "1px solid rgba(212,175,55,0.3)" }}>
-                <Star className="h-3 w-3 fill-current" />Featured
-              </span>
-            )}
-            {isUrgent && (
-              <span className="flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold animate-pulse"
-                style={{ background: "rgba(248,113,113,0.15)", color: "#f87171", border: "1px solid rgba(248,113,113,0.3)" }}>
-                <AlertCircle className="h-3 w-3" />{daysLeft}d left!
-              </span>
-            )}
-          </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight max-w-3xl">
-            {opp.title}
-          </h1>
-          <p className="mt-2 flex items-center gap-1.5 text-sm" style={{ color: "rgba(255,255,255,0.55)" }}>
-            <MapPin className="h-3.5 w-3.5 shrink-0" />
-            {opp.organization} · {opp.location}
-          </p>
-        </div>
       </div>
-
-      {/* Body */}
-      <div className="relative z-10 mx-auto max-w-6xl px-6 py-8">
-        <div className="grid gap-6 lg:grid-cols-3">
-
-          {/* Main content */}
-          <div className="lg:col-span-2 space-y-5">
-            {/* Tags */}
-            {tags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {tags.map((t) => (
-                  <span key={t} className="rounded-full px-3 py-1 text-xs font-medium"
-                    style={{ background: "rgba(96,165,250,0.08)", color: "#60a5fa", border: "1px solid rgba(96,165,250,0.18)" }}>
-                    #{t}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Overview */}
-            <GlassSection icon={FileText} title="Overview" iconColor="#60a5fa">
-              <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.65)" }}>{opp.description}</p>
-            </GlassSection>
-
-            {/* Requirements */}
-            {opp.requirements && (
-              <GlassSection icon={CheckCircle2} title="Requirements" iconColor="#34d399">
-                <div className="mt-3 space-y-2">
-                  {opp.requirements.split(opp.requirements.includes("\n") ? /\n+/ : ",").filter((r) => r.trim()).map((r, i) => (
-                    <div key={i} className="flex items-start gap-2.5 text-sm">
-                      <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                        style={{ background: "rgba(52,211,153,0.12)" }}>
-                        <span className="text-[10px] font-bold" style={{ color: "#34d399" }}>{i + 1}</span>
-                      </div>
-                      <span style={{ color: "rgba(255,255,255,0.6)" }}>{r.trim()}</span>
-                    </div>
-                  ))}
-                </div>
-              </GlassSection>
-            )}
-
-            {/* Benefits (non-scholarship) */}
-            {opp.benefits && opp.type !== "SCHOLARSHIP" && (
-              <GlassSection icon={Award} title="Benefits & Package" iconColor="#D4AF37"
-                borderColor="rgba(212,175,55,0.15)">
-                <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.65)" }}>{opp.benefits}</p>
-                {opp.type === "JOB" && opp.salary && (
-                  <div className="mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2"
-                    style={{ background: "rgba(52,211,153,0.1)", border: "1px solid rgba(52,211,153,0.2)" }}>
-                    <TrendingUp className="h-4 w-4" style={{ color: "#34d399" }} />
-                    <span className="font-semibold" style={{ color: "#34d399" }}>{opp.salary}</span>
-                  </div>
-                )}
-              </GlassSection>
-            )}
-
-            {/* ── Universal Financial Model ── */}
-            {financialModel && hasFinancialContent(financialModel) && (
-              <UniversalFinancialModelCard model={financialModel} />
-            )}
-
-            {/* ── Rich Scholarship Financial Breakdown ── */}
-            {opp.type === "SCHOLARSHIP" && scholarshipFinancials && (
-              <ScholarshipFinancialCard fin={scholarshipFinancials} />
-            )}
-
-            {/* Fallback for scholarships without rich data */}
-            {opp.type === "SCHOLARSHIP" && !scholarshipFinancials && (opp.tuitionCovered || opp.livingAllowance || opp.flightTicket || opp.benefits) && (
-              <GlassSection icon={Award} title="Financial Coverage" iconColor="#D4AF37" borderColor="rgba(212,175,55,0.15)">
-                {opp.benefits && <p className="text-sm leading-relaxed mb-3" style={{ color: "rgba(255,255,255,0.65)" }}>{opp.benefits}</p>}
-                <div className="flex flex-wrap gap-2">
-                  {opp.tuitionCovered && <CoverPill label="Full Tuition" color="#60a5fa" bg="rgba(96,165,250,0.12)" />}
-                  {opp.livingAllowance && <CoverPill label="Living Allowance" color="#34d399" bg="rgba(52,211,153,0.12)" />}
-                  {opp.flightTicket && <CoverPill label="Flight Ticket" color="#a78bfa" bg="rgba(167,139,250,0.12)" />}
-                </div>
-              </GlassSection>
-            )}
-
-            {/* Scholarship programme details */}
-            {opp.type === "SCHOLARSHIP" && (scholarshipData || opp.degreeLevel) && (
-              <GlassSection icon={GraduationCap} title="Programme Details" iconColor="#60a5fa">
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3">
-                  {opp.degreeLevel && <DetailBox label="Degree Level" value={opp.degreeLevel} />}
-                  {!!scholarshipData?.language  && <DetailBox label="Language" value={String(scholarshipData.language)} />}
-                  {!!scholarshipData?.duration  && <DetailBox label="Duration"  value={String(scholarshipData.duration)} />}
-                  {!!scholarshipData?.ageRange  && <DetailBox label="Age Range" value={String(scholarshipData.ageRange)} />}
-                  {!!scholarshipData?.intake    && <DetailBox label="Intake"    value={String(scholarshipData.intake)} />}
-                  {opp.slots && <DetailBox label="Available Slots" value={`${opp.slots} positions`} />}
-                </div>
-              </GlassSection>
-            )}
-
-            {opp.type === "JOB" && (
-              <GlassSection icon={Briefcase} title="Job Details" iconColor="#34d399">
-                <div className="grid grid-cols-2 gap-3 mt-3">
-                  {opp.jobType && <DetailBox label="Job Type" value={opp.jobType} />}
-                  {opp.contractDuration && <DetailBox label="Contract" value={opp.contractDuration} />}
-                  {opp.slots && <DetailBox label="Openings" value={`${opp.slots} positions`} />}
-                </div>
-              </GlassSection>
-            )}
-
-            {(opp.type === "CANTON_FAIR" || opp.type === "TRADE_EXHIBITION" || opp.type === "CONFERENCE") && (
-              <GlassSection icon={Calendar} title="Event Details" iconColor="#fb923c">
-                <div className="grid grid-cols-2 gap-3 mt-3">
-                  {opp.eventDates && <DetailBox label="Dates" value={opp.eventDates} />}
-                  {opp.venue && <DetailBox label="Venue" value={opp.venue} />}
-                  {opp.registrationFee && <DetailBox label="Registration" value={opp.registrationFee} />}
-                </div>
-              </GlassSection>
-            )}
-
-            {opp.type === "FACTORY_VISIT" && (
-              <GlassSection icon={Factory} title="Tour Details" iconColor="#fb923c">
-                <div className="grid grid-cols-2 gap-3 mt-3">
-                  {opp.visitDuration && <DetailBox label="Duration" value={opp.visitDuration} />}
-                  {opp.groupSizeMax && <DetailBox label="Max Group" value={`${opp.groupSizeMax} people`} />}
-                </div>
-              </GlassSection>
-            )}
-
-            {/* Study programmes: how applying works with us. The full document
-                list is given after the pre-admission, so it is not listed here. */}
-            {opp.type === "SCHOLARSHIP" && (
-              <GlassSection icon={FileText} title="How to apply" iconColor="#D4AF37" borderColor="rgba(212,175,55,0.14)">
-                <ol className="mt-3 space-y-3">
-                  {[
-                    ["Send your certificate and results", "That is all you need to start."],
-                    ["Get your pre-admission", "We check your results, confirm the school and send you a pre-admission from EA Trade Link."],
-                    ["Complete your documents and pay the first registration fee", "You see the full document list for this programme. First payment: 4,000 RMB."],
-                    ["We apply to the school", "You wait for your JW form and admission papers."],
-                    ["Pay the remaining fees and get your visa", "Second registration payment 4,000 RMB, facilitation 200 USD and visa fee 200 USD."],
-                  ].map(([title, text], i) => (
-                    <li key={title} className="flex gap-3">
-                      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold"
-                        style={{ border: "1px solid rgba(212,175,55,0.45)", color: "#D4AF37" }}>{i + 1}</span>
-                      <div>
-                        <p className="text-sm font-semibold text-white">{title}</p>
-                        <p className="text-sm" style={{ color: "rgba(255,255,255,0.55)" }}>{text}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-                <p className="mt-4 text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>
-                  You pay in Tanzanian shillings by mobile money, at our rate of the day.
-                </p>
-              </GlassSection>
-            )}
-
-            {/* Documents */}
-            {opp.type !== "SCHOLARSHIP" && docs.length > 0 && (
-              <GlassSection icon={FileText} title="Documents Required" iconColor="#fbbf24" borderColor="rgba(251,191,36,0.12)">
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {docs.map((doc, i) => (
-                    <div key={i} className="flex items-center gap-2.5 text-sm rounded-xl px-3 py-2"
-                      style={{ background: "rgba(251,191,36,0.06)", border: "1px solid rgba(251,191,36,0.12)" }}>
-                      <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0"
-                        style={{ background: "rgba(251,191,36,0.15)" }}>
-                        <FileText className="h-3 w-3" style={{ color: "#fbbf24" }} />
-                      </div>
-                      <span style={{ color: "rgba(255,255,255,0.65)" }}>{doc}</span>
-                    </div>
-                  ))}
-                </div>
-              </GlassSection>
-            )}
-          </div>
-
-          {/* Sticky sidebar */}
-          <div className="space-y-4">
-            <div className="lg:sticky lg:top-[72px] space-y-4">
-              {/* Apply card */}
-              <div style={{ ...glassCard, padding: "1.25rem", border: "1px solid rgba(212,175,55,0.2)" }}>
-                {/* Wrong role — show inline block */}
-                {session && !userCanApply && requiredRole ? (
-                  <WrongRoleBlock
-                    currentRole={accountType as "STUDENT" | "BUSINESS"}
-                    requiredRole={requiredRole}
-                    variant="inline"
-                  />
-                ) : userApplication ? (
-                  <div className="text-center py-2">
-                    <CheckCircle2 className="h-10 w-10 mx-auto mb-2" style={{ color: "#34d399" }} />
-                    <p className="font-semibold text-white">Application Submitted</p>
-                    <p className="text-xs mt-1 mb-4" style={{ color: "rgba(255,255,255,0.5)" }}>
-                      Status: <span style={{ color: "#60a5fa" }}>{userApplication.status.replace(/_/g, " ")}</span>
-                    </p>
-                    <Link href={`/dashboard/applications/${userApplication.id}`}
-                      className="block w-full rounded-xl py-2.5 text-sm font-bold text-center transition-all hover:scale-105"
-                      style={{ background: "#D4AF37", color: "#05091a" }}>
-                      Track Application
-                    </Link>
-                  </div>
-                ) : session ? (
-                  <div>
-                    <p className="font-semibold text-white mb-1">Ready to apply?</p>
-                    <p className="text-xs mb-4" style={{ color: "rgba(255,255,255,0.45)" }}>
-                      No fees required until your application is accepted.
-                    </p>
-                    <Link href={`/apply/${opp.id}`}
-                      className="flex items-center justify-center gap-2 w-full rounded-xl py-2.5 text-sm font-bold transition-all hover:scale-105"
-                      style={{ background: "linear-gradient(135deg, #D4AF37, #b8860b)", color: "#05091a" }}>
-                      Apply Now <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="font-semibold text-white mb-1">Create an account to apply</p>
-                    <p className="text-xs mb-4" style={{ color: "rgba(255,255,255,0.45)" }}>
-                      Free registration. No fees until accepted.
-                    </p>
-                    <Link href={`/login?redirect=/apply/${opp.id}`}
-                      className="flex items-center justify-center gap-2 w-full rounded-xl py-2.5 text-sm font-bold mb-2 transition-all hover:scale-105"
-                      style={{ background: "linear-gradient(135deg, #D4AF37, #b8860b)", color: "#05091a" }}>
-                      Get Started <ArrowRight className="h-4 w-4" />
-                    </Link>
-                    <Link href={`/login?redirect=/apply/${opp.id}`}
-                      className="block w-full rounded-xl py-2 text-xs font-medium text-center transition-colors"
-                      style={{ color: "rgba(255,255,255,0.4)" }}>
-                      Already have an account?
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              {/* Quick facts */}
-              <div style={{ ...glassCard, padding: "1.25rem" }}>
-                <p className="text-[10px] uppercase tracking-widest font-semibold mb-3"
-                  style={{ color: "rgba(255,255,255,0.35)" }}>Quick Facts</p>
-                <div className="space-y-2.5">
-                  <QuickFact icon={MapPin} label={opp.location} />
-                  {opp.deadline && (
-                    <QuickFact
-                      icon={Clock}
-                      label={`Deadline: ${new Date(opp.deadline).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
-                      urgent={isUrgent ?? false}
-                    />
-                  )}
-                  {opp.startDate && (
-                    <QuickFact icon={Calendar} label={`Starts: ${new Date(opp.startDate).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`} />
-                  )}
-                  {opp.slots && <QuickFact icon={Users} label={`${opp.slots} available slots`} />}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </PublicShell>
   )
 }
 
-function GlassSection({ icon: Icon, title, iconColor = "#60a5fa", borderColor, children }: {
-  icon: React.ElementType; title: string; iconColor?: string; borderColor?: string; children: React.ReactNode
-}) {
+/** One part of the page: a thin line, a heading, then plain content. */
+function Section({ title, note, children }: { title: string; note?: string | null; children: React.ReactNode }) {
   return (
-    <div style={{
-      ...{
-        background: "rgba(255,255,255,0.04)",
-        border: borderColor ? `1px solid ${borderColor}` : "1px solid rgba(255,255,255,0.08)",
-        borderRadius: "1rem",
-        backdropFilter: "blur(8px)",
-        padding: "1.25rem",
-      }
-    }}>
-      <div className="flex items-center gap-2.5 mb-3">
-        <div className="h-8 w-8 rounded-lg flex items-center justify-center"
-          style={{ background: `${iconColor}18` }}>
-          <Icon className="h-4 w-4" style={{ color: iconColor }} />
-        </div>
-        <h2 className="font-semibold text-base text-white">{title}</h2>
+    <section className="site-rule mt-10 pt-8">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="site-h2">
+          {title}
+          <span className="site-dot">.</span>
+        </h2>
+        {note && <p className="site-gold text-[14px] font-medium">{note}</p>}
       </div>
       {children}
-    </div>
+    </section>
   )
 }
 
-function DetailBox({ label, value }: { label: string; value: string }) {
+/** Label on the left, value on the right, a thin line under each. */
+function Rows({ items, first = false }: { items: Row[]; first?: boolean }) {
   return (
-    <div className="rounded-xl px-4 py-3"
-      style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
-      <p className="text-[10px] uppercase tracking-wider font-medium mb-0.5"
-        style={{ color: "rgba(255,255,255,0.35)" }}>{label}</p>
-      <p className="font-semibold text-sm text-white">{value}</p>
-    </div>
-  )
-}
-
-function CoverPill({ label, color, bg }: { label: string; color: string; bg: string }) {
-  return (
-    <div className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
-      style={{ background: bg, color, border: `1px solid ${color}33` }}>
-      <CheckCircle2 className="h-3.5 w-3.5" />{label}
-    </div>
-  )
-}
-
-function QuickFact({ icon: Icon, label, urgent }: { icon: React.ElementType; label: string; urgent?: boolean }) {
-  return (
-    <div className="flex items-start gap-2.5">
-      <Icon className="h-4 w-4 mt-0.5 shrink-0" style={{ color: urgent ? "#f87171" : "rgba(255,255,255,0.35)" }} />
-      <span className="text-sm" style={{ color: urgent ? "#f87171" : "rgba(255,255,255,0.6)" }}>{label}</span>
-    </div>
-  )
-}
-
-// ── Universal Financial Model Card ───────────────────────────────────────────
-function UniversalFinancialModelCard({ model }: { model: FinancialModel }) {
-  const ftMeta = FM_META[model.fundingType]
-  const includedBenefits = model.benefits.filter(b => b.included)
-  const benefitCats = [...new Set(includedBenefits.map(b => b.category))]
-
-  const glassCard = {
-    background: "rgba(255,255,255,0.04)",
-    border: "1px solid rgba(255,255,255,0.08)",
-    borderRadius: "1rem",
-    backdropFilter: "blur(8px)",
-    padding: "1.25rem",
-  } as React.CSSProperties
-
-  return (
-    <div style={{ ...glassCard, borderColor: "rgba(52,211,153,0.15)" }}>
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(52,211,153,0.1)" }}>
-            <CreditCard className="h-4 w-4" style={{ color: "#34d399" }} />
-          </div>
-          <div>
-            <h2 className="font-semibold text-base text-white">Financial Model & Coverage</h2>
-            <p className="text-[11px] mt-0.5" style={{ color: "rgba(255,255,255,0.4)" }}>
-              What this opportunity covers and what you are responsible for
-            </p>
-          </div>
+    <dl className={first ? "site-rule lg:border-t-0" : ""}>
+      {items.map((it, i) => (
+        <div key={i} className="site-line flex items-baseline justify-between gap-6 py-3 text-[15px]">
+          <dt className="min-w-0">
+            <span className="block">{it.label}</span>
+            {it.sub && <span className="site-dim mt-0.5 block text-[13.5px] leading-snug">{it.sub}</span>}
+          </dt>
+          {it.value != null && <dd className="max-w-[60%] shrink-0 text-right font-medium">{it.value}</dd>}
         </div>
-        <span className="rounded-full px-3 py-1 text-xs font-bold shrink-0 ml-2"
-          style={{ background: ftMeta.bg, color: ftMeta.color, border: `1px solid ${ftMeta.border}` }}>
-          {ftMeta.label}
-        </span>
-      </div>
+      ))}
+    </dl>
+  )
+}
 
-      {/* Funding-type summary line */}
-      <p className="text-sm mb-4" style={{ color: "rgba(255,255,255,0.55)" }}>
-        {model.fundingType === "FULLY_COVERED"    && "All major costs are covered. Eligible participants receive comprehensive financial support."}
-        {model.fundingType === "PARTIALLY_COVERED" && "Partial financial support is provided. Please review coverage details below."}
-        {model.fundingType === "SELF_FUNDED"      && "This opportunity does not provide financial assistance. Participants are responsible for all costs."}
-        {model.fundingType === "CONDITIONAL"      && "Financial benefits may vary depending on the outcome of the evaluation process."}
-        {model.fundingType === "CUSTOM"           && "This opportunity has a custom financial arrangement. Review the details below."}
-      </p>
+function Covered({ words = "Covered" }: { words?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Check className="site-gold h-3.5 w-3.5" />
+      {words}
+    </span>
+  )
+}
 
-      {/* Benefits by category */}
-      {includedBenefits.length > 0 && (
-        <div className="mb-4">
-          <p className="text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: "rgba(255,255,255,0.3)" }}>
-            What&apos;s Included
-          </p>
-          <div className="space-y-3">
-            {benefitCats.map(cat => (
-              <div key={cat}>
-                <p className="text-[10px] uppercase tracking-wider font-bold mb-1.5" style={{ color: "rgba(255,255,255,0.3)" }}>
-                  {CATEGORY_LABELS[cat]}
-                </p>
-                <div className="grid sm:grid-cols-2 gap-1.5">
-                  {includedBenefits.filter(b => b.category === cat).map(b => (
-                    <div key={b.id} className="flex items-start gap-2.5 rounded-xl px-3 py-2"
-                      style={{ background: "rgba(52,211,153,0.07)", border: "1px solid rgba(52,211,153,0.15)" }}>
-                      <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "#34d399" }} />
-                      <div>
-                        <p className="text-xs font-medium text-white">{b.label}</p>
-                        {b.details && <p className="text-[11px] mt-0.5" style={{ color: "rgba(255,255,255,0.5)" }}>{b.details}</p>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+function Sub({ children }: { children: React.ReactNode }) {
+  return <h3 className="site-dim mb-1 mt-7 text-[13.5px] font-medium">{children}</h3>
+}
+
+function Notes({ notes }: { notes: string[] }) {
+  if (notes.length === 0) return null
+  return (
+    <ul className="site-dim mt-5 max-w-2xl space-y-1.5 text-[14px] leading-relaxed">
+      {notes.map((n, i) => (
+        <li key={i}>{n}</li>
+      ))}
+    </ul>
+  )
+}
+
+const MODEL_SUMMARY: Record<FinancialModel["fundingType"], string> = {
+  FULLY_COVERED: "All major costs are covered.",
+  PARTIALLY_COVERED: "Part of the cost is covered. See what is included below.",
+  SELF_FUNDED: "There is no financial support. You pay all costs.",
+  CONDITIONAL: "The support depends on the result of your evaluation.",
+  CUSTOM: "This one has its own arrangement. See the details below.",
+}
+
+// ── What the opportunity covers and what the applicant pays ──────────────────
+function FinancialModelSection({ model }: { model: FinancialModel }) {
+  const included = model.benefits.filter((b) => b.included)
+  return (
+    <Section title="Costs and cover" note={FM_META[model.fundingType]?.label}>
+      <p className="site-dim max-w-2xl text-[15px] leading-relaxed">{MODEL_SUMMARY[model.fundingType]}</p>
+
+      {included.length > 0 && (
+        <>
+          <Sub>Included</Sub>
+          <Rows items={included.map((b) => ({ label: b.label, value: b.details || <Covered words="Included" /> }))} />
+        </>
       )}
 
-      {/* Stipends */}
       {model.stipends.length > 0 && (
-        <div className="mb-4">
-          <p className="text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: "rgba(255,255,255,0.3)" }}>
-            Stipends & Allowances
-          </p>
-          <div className="grid sm:grid-cols-2 gap-1.5">
-            {model.stipends.map(s => (
-              <div key={s.id} className="flex items-center gap-2.5 rounded-xl px-3 py-2"
-                style={{ background: "rgba(212,175,55,0.08)", border: "1px solid rgba(212,175,55,0.18)" }}>
-                <DollarSign className="h-3.5 w-3.5 shrink-0" style={{ color: "#D4AF37" }} />
-                <div>
-                  <p className="text-xs font-semibold" style={{ color: "#D4AF37" }}>{s.amount}</p>
-                  <p className="text-[11px]" style={{ color: "rgba(255,255,255,0.45)" }}>
-                    {s.label} · {s.period}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <>
+          <Sub>Allowances</Sub>
+          <Rows items={model.stipends.map((s) => ({ label: s.label, sub: s.period, value: s.amount }))} />
+        </>
       )}
 
-      {/* Costs */}
       {model.costs.length > 0 && (
-        <div className="mb-4">
-          <p className="text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: "rgba(255,255,255,0.3)" }}>
-            Your Cost Responsibilities
-          </p>
-          <div className="space-y-1.5">
-            {model.costs.map(c => (
-              <div key={c.id} className="flex items-center justify-between rounded-xl px-3 py-2.5"
-                style={{
-                  background: c.mandatory ? "rgba(248,113,113,0.07)" : "rgba(255,255,255,0.03)",
-                  border: c.mandatory ? "1px solid rgba(248,113,113,0.15)" : "1px solid rgba(255,255,255,0.06)",
-                }}>
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 rounded-full shrink-0"
-                    style={{ background: c.mandatory ? "#f87171" : "rgba(255,255,255,0.3)" }} />
-                  <div>
-                    <p className="text-xs font-medium text-white">{c.label}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[10px]" style={{ color: "rgba(255,255,255,0.35)" }}>
-                        {c.mandatory ? "Required" : "Optional"}
-                      </span>
-                      {c.refundable && (
-                        <span className="text-[10px] rounded-full px-1.5 py-0.5"
-                          style={{ background: "rgba(52,211,153,0.1)", color: "#34d399" }}>
-                          Refundable
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                {c.amount && (
-                  <span className="text-sm font-bold shrink-0 ml-2"
-                    style={{ color: c.mandatory ? "#f87171" : "rgba(255,255,255,0.6)" }}>
-                    {c.amount} {c.currency}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+        <>
+          <Sub>What you pay</Sub>
+          <Rows
+            items={model.costs.map((c) => ({
+              label: c.label,
+              sub: `${c.mandatory ? "Required" : "Optional"}${c.refundable ? " · Refundable" : ""}`,
+              value: c.amount ? `${c.amount} ${c.currency}` : null,
+            }))}
+          />
+        </>
       )}
 
-      {/* Notes */}
-      {model.notes && (
-        <div className="mt-3 flex items-start gap-2 rounded-xl px-3 py-2.5"
-          style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-          <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "rgba(255,255,255,0.35)" }} />
-          <p className="text-xs leading-relaxed" style={{ color: "rgba(255,255,255,0.5)" }}>{model.notes}</p>
-        </div>
-      )}
-    </div>
+      {model.notes && <Notes notes={[model.notes]} />}
+    </Section>
   )
 }
 
-// ── Rich Scholarship Financial Breakdown ─────────────────────────────────────
-function ScholarshipFinancialCard({ fin }: { fin: Record<string, unknown> }) {
+// ── The scholarship record's own breakdown ───────────────────────────────────
+function ScholarshipFinancialSection({ fin }: { fin: Record<string, unknown> }) {
   const isRich = fin.tuition !== null && typeof fin.tuition === "object"
   const schType = fin.scholarshipType as ScholarshipFundingType | undefined
+  const notes = (fin.notes as string[] | undefined) ?? []
 
-  // Rich format
-  const tuition  = isRich ? fin.tuition    as Record<string, unknown> : null
-  const accom    = isRich ? fin.accommodation as Record<string, unknown> : null
-  const stipend  = isRich ? fin.stipend    as Record<string, unknown> : null
-  const add      = isRich ? fin.additionalSupport as Record<string, unknown> : null
-  const payments = isRich ? fin.payments   as Record<string, unknown> : null
-  const notes    = (fin.notes as string[] | undefined) ?? []
-
-  // Legacy fallback
+  // Older records: plain words per line
   if (!isRich) {
-    const legacyItems = [
-      { label: "Tuition",      val: fin.tuition as string,          icon: GraduationCap, color: "#60a5fa" },
-      { label: "Accommodation",val: fin.accommodation as string,     icon: Home,          color: "#34d399" },
-      { label: "Stipend",      val: fin.stipend as string,           icon: DollarSign,    color: "#D4AF37" },
-      { label: "Reg. Fee",     val: fin.registrationFee as string,   icon: FileText,      color: "#fb923c" },
-      { label: "Deposit",      val: fin.deposit as string,           icon: DollarSign,    color: "#f87171" },
-    ].filter(i => i.val)
-    if (!legacyItems.length && !notes.length) return null
+    const legacy: Row[] = [
+      { label: "Tuition", value: fin.tuition as string },
+      { label: "Accommodation", value: fin.accommodation as string },
+      { label: "Stipend", value: fin.stipend as string },
+      { label: "Registration fee", value: fin.registrationFee as string },
+      { label: "Deposit", value: fin.deposit as string },
+    ].filter((r) => r.value)
+    if (!legacy.length && !notes.length) return null
     return (
-      <GlassSection icon={Award} title="Financial Details" iconColor="#D4AF37" borderColor="rgba(212,175,55,0.15)">
-        <div className="grid grid-cols-2 gap-2 mt-2">
-          {legacyItems.map(({ label, val, icon: I, color }) => (
-            <div key={label} className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <I className="h-3 w-3" style={{ color }} />
-                <p className="text-[10px] uppercase tracking-wider" style={{ color: "rgba(255,255,255,0.4)" }}>{label}</p>
-              </div>
-              <p className="text-sm font-semibold text-white">{val}</p>
-            </div>
-          ))}
-        </div>
-        {notes.length > 0 && (
-          <ul className="mt-3 space-y-1">
-            {notes.map((n, i) => <li key={i} className="flex items-start gap-2 text-xs" style={{ color: "rgba(255,255,255,0.5)" }}><span style={{ color: "#D4AF37" }}>·</span>{n}</li>)}
-          </ul>
-        )}
-      </GlassSection>
+      <Section title="Fees and cover">
+        {legacy.length > 0 && <Rows items={legacy} />}
+        <Notes notes={notes} />
+      </Section>
     )
   }
 
-  // ── New rich format ──
-  const typeMeta = schType ? FUNDING_TYPE_META[schType] : null
+  const tuition  = fin.tuition as Record<string, unknown> | null
+  const accom    = fin.accommodation as Record<string, unknown> | null
+  const stipend  = fin.stipend as Record<string, unknown> | null
+  const add      = fin.additionalSupport as Record<string, unknown> | null
+  const payments = fin.payments as Record<string, unknown> | null
 
-  type CoverageRow = { icon: React.ElementType; label: string; status: "covered" | "partial" | "not" | "info"; detail?: string }
-  const coverageRows: CoverageRow[] = []
+  type Status = "covered" | "partial" | "not" | "info"
+  const rows: { label: string; status: Status; detail?: string }[] = []
 
-  // Tuition row
   if (tuition) {
     const pct = tuition.percentageCovered as number | undefined
     const covered = tuition.covered as boolean
-    coverageRows.push({
-      icon: GraduationCap,
-      label: "Tuition Fees",
+    rows.push({
+      label: "Tuition fees",
       status: covered ? (pct && pct < 100 ? "partial" : "covered") : "not",
       detail: covered
         ? (tuition.discountedCost ? `${tuition.discountedCost} covered` : pct ? `${pct}% covered` : tuition.fullCost ? `Was ${tuition.fullCost}` : "Fully covered")
-        : tuition.fullCost ? `${tuition.fullCost}/year (student pays)` : "Not covered",
+        : tuition.fullCost ? `${tuition.fullCost}/year (student pays)` : undefined,
     })
   }
-
-  // Accommodation row
   if (accom && accom.enabled) {
     const cov = accom.coverage as string
-    coverageRows.push({
-      icon: Home,
+    rows.push({
       label: "Accommodation",
       status: cov === "FULL" ? "covered" : cov === "PARTIAL" ? "partial" : "not",
-      detail: accom.amount ? String(accom.amount) : cov === "FULL" ? "Fully provided" : cov === "PARTIAL" ? "Partially subsidised" : "Not provided",
+      detail: accom.amount ? String(accom.amount) : undefined,
     })
   }
-
-  // Stipend row
   if (stipend && stipend.enabled) {
-    coverageRows.push({
-      icon: DollarSign,
-      label: "Monthly Stipend",
-      status: "covered",
-      detail: stipend.monthlyAmount ? String(stipend.monthlyAmount) : "Included",
-    })
+    rows.push({ label: "Monthly stipend", status: "covered", detail: stipend.monthlyAmount ? String(stipend.monthlyAmount) : undefined })
   } else if (stipend && !stipend.enabled) {
-    coverageRows.push({ icon: DollarSign, label: "Monthly Stipend", status: "not", detail: "Not included" })
+    rows.push({ label: "Monthly stipend", status: "not" })
   }
-
-  // Flight ticket
   if (add) {
-    if (add.flightTicket) coverageRows.push({ icon: Plane, label: "Flight Ticket", status: "covered", detail: "Provided" })
-    if (add.insurance)    coverageRows.push({ icon: ShieldCheck, label: "Health Insurance", status: "covered", detail: "Covered" })
-    if (add.otherBenefits) coverageRows.push({ icon: Award, label: "Extra Benefits", status: "info", detail: String(add.otherBenefits) })
+    if (add.flightTicket) rows.push({ label: "Flight ticket", status: "covered" })
+    if (add.insurance) rows.push({ label: "Health insurance", status: "covered" })
+    if (add.otherBenefits) rows.push({ label: "Extra benefits", status: "info", detail: String(add.otherBenefits) })
   }
 
-  const statusConfig = {
-    covered: { color: "#34d399", bg: "rgba(52,211,153,0.1)",   border: "rgba(52,211,153,0.2)",   icon: CheckCircle2, label: "Covered" },
-    partial:  { color: "#D4AF37", bg: "rgba(212,175,55,0.1)",  border: "rgba(212,175,55,0.2)",   icon: Award,        label: "Partial" },
-    not:      { color: "#f87171", bg: "rgba(248,113,113,0.08)", border: "rgba(248,113,113,0.15)", icon: X,            label: "Not Covered" },
-    info:     { color: "#60a5fa", bg: "rgba(96,165,250,0.1)",  border: "rgba(96,165,250,0.2)",   icon: Award,        label: "" },
-  }
+  const fees = (
+    payments?.enabled
+      ? ([
+          ["Registration fee", payments.registrationFee],
+          ["Application fee", payments.applicationFee],
+          ["Seat deposit", payments.seatDeposit],
+          ["Processing fee", payments.processingFee],
+        ] as [string, unknown][]).filter(([, v]) => v)
+      : []
+  ).map(([label, v]) => ({ label, value: String(v) }))
+
+  if (!rows.length && !fees.length && !notes.length) return null
 
   return (
-    <div style={{
-      background: "rgba(255,255,255,0.04)",
-      border: "1px solid rgba(212,175,55,0.2)",
-      borderRadius: "1rem",
-      backdropFilter: "blur(8px)",
-      padding: "1.25rem",
-    }}>
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(212,175,55,0.12)" }}>
-            <Award className="h-4 w-4" style={{ color: "#D4AF37" }} />
-          </div>
-          <h2 className="font-semibold text-base text-white">Financial Coverage</h2>
-        </div>
-        {typeMeta && (
-          <span className="rounded-full px-3 py-1 text-xs font-bold"
-            style={{ background: typeMeta.bg, color: typeMeta.color, border: `1px solid ${typeMeta.border}` }}>
-            {typeMeta.label}
-          </span>
-        )}
-      </div>
-
-      {/* Coverage grid */}
-      {coverageRows.length > 0 && (
-        <div className="space-y-2">
-          {coverageRows.map((row, i) => {
-            const sc = statusConfig[row.status]
-            const StatusIcon = sc.icon
-            const RowIcon = row.icon
-            return (
-              <div key={i} className="flex items-center gap-3 rounded-xl px-3 py-2.5"
-                style={{ background: sc.bg, border: `1px solid ${sc.border}` }}>
-                <RowIcon className="h-4 w-4 shrink-0" style={{ color: sc.color }} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-white">{row.label}</p>
-                  {row.detail && <p className="text-[11px] mt-0.5" style={{ color: "rgba(255,255,255,0.55)" }}>{row.detail}</p>}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <StatusIcon className="h-3.5 w-3.5" style={{ color: sc.color }} />
-                  {sc.label && <span className="text-[11px] font-semibold" style={{ color: sc.color }}>{sc.label}</span>}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+    <Section title="What is covered" note={schType ? FUNDING_TYPE_META[schType]?.label : null}>
+      {rows.length > 0 && (
+        <Rows
+          items={rows.map((r) => ({
+            label: r.label,
+            sub: r.detail,
+            value:
+              r.status === "covered" ? <Covered /> :
+              r.status === "partial" ? "Partly covered" :
+              r.status === "not" ? <span className="site-dim font-normal">Not covered</span> : null,
+          }))}
+        />
       )}
-
-      {/* Payments required */}
-      {!!(payments?.enabled) && (
-        <div className="mt-4 rounded-xl p-3 space-y-2"
-          style={{ background: "rgba(251,146,60,0.08)", border: "1px solid rgba(251,146,60,0.2)" }}>
-          <p className="text-xs font-bold" style={{ color: "#fb923c" }}>Payment Requirements</p>
-          <div className="grid grid-cols-2 gap-2">
-            {([
-              ["Registration Fee", payments.registrationFee],
-              ["Application Fee",  payments.applicationFee],
-              ["Seat Deposit",     payments.seatDeposit],
-              ["Processing Fee",   payments.processingFee],
-            ] as [string, unknown][]).filter(([, v]) => v).map(([lbl, val]) => (
-              <div key={lbl} className="flex items-center justify-between rounded-lg px-2.5 py-1.5"
-                style={{ background: "rgba(251,146,60,0.08)" }}>
-                <span className="text-[11px]" style={{ color: "rgba(255,255,255,0.5)" }}>{lbl}</span>
-                <span className="text-xs font-bold" style={{ color: "#fb923c" }}>{String(val)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      {fees.length > 0 && (
+        <>
+          <Sub>Fees to pay</Sub>
+          <Rows items={fees} />
+        </>
       )}
-
-      {/* Notes */}
-      {notes.length > 0 && (
-        <ul className="mt-4 space-y-1.5 border-t pt-3" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
-          {notes.map((n, i) => (
-            <li key={i} className="flex items-start gap-2 text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>
-              <span className="mt-0.5 shrink-0" style={{ color: "#D4AF37" }}>·</span>{n}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <Notes notes={notes} />
+    </Section>
   )
 }
