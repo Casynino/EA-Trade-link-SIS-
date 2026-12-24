@@ -185,25 +185,38 @@ function levelDocs(degreeLevel?: string | null): StudyDoc[] {
   return BACHELOR_DOCS
 }
 
-/**
- * What the student must complete after pre-admission: the programme's own
- * list when it has one, otherwise the standard list for the level.
- */
-export function documentsAfterPreAdmission(programmeDocsJson?: string | null, degreeLevel?: string | null): StudyDoc[] {
+/** Reads a saved list of documents ({id,label,required,hint|memo}); empty when there is none. */
+function readDocList(json?: string | null): StudyDoc[] {
   try {
-    const own = JSON.parse(programmeDocsJson || "[]")
-    if (Array.isArray(own) && own.length > 0) {
-      return own
-        .filter((d: any) => d && typeof d.label === "string" && d.label.trim())
-        .map((d: any, i: number) => ({
-          id: String(d.id ?? d.key ?? `doc-${i + 1}`),
-          label: d.label.trim(),
-          required: d.required !== false,
-          hint: typeof d.memo === "string" && d.memo.trim() ? d.memo.trim() : undefined,
-        }))
-    }
+    const list = JSON.parse(json || "[]")
+    if (!Array.isArray(list)) return []
+    return list
+      .filter((d: any) => d && typeof d.label === "string" && d.label.trim())
+      .map((d: any, i: number) => {
+        const hint = typeof d.hint === "string" && d.hint.trim() ? d.hint.trim() : typeof d.memo === "string" && d.memo.trim() ? d.memo.trim() : undefined
+        return { id: String(d.id ?? d.key ?? `doc-${i + 1}`), label: d.label.trim(), required: d.required !== false, hint }
+      })
   } catch {
-    /* fall through to the standard list */
+    return []
   }
-  return levelDocs(degreeLevel)
+}
+
+/** Where the list a student sees comes from. */
+export type RequirementSource = "custom" | "programme" | "standard"
+
+/**
+ * What the student must complete after pre-admission. The list the admin set
+ * for this student wins; then the programme's own list; otherwise the standard
+ * list for the level. The registration fee is not on this list: it is always asked.
+ */
+export function requirementsFor(customJson?: string | null, programmeDocsJson?: string | null, degreeLevel?: string | null): { docs: StudyDoc[]; source: RequirementSource } {
+  const custom = readDocList(customJson)
+  if (custom.length > 0) return { docs: custom, source: "custom" }
+  const own = readDocList(programmeDocsJson)
+  if (own.length > 0) return { docs: own, source: "programme" }
+  return { docs: levelDocs(degreeLevel), source: "standard" }
+}
+
+export function documentsAfterPreAdmission(programmeDocsJson?: string | null, degreeLevel?: string | null, customJson?: string | null): StudyDoc[] {
+  return requirementsFor(customJson, programmeDocsJson, degreeLevel).docs
 }

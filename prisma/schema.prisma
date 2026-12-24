@@ -217,6 +217,9 @@ model Application {
   admissionLetter String?  // file URL
   offerLetter     String?  // file URL
   rejectionReason String?
+  // Study applications: the admin's own list of documents for this student
+  // (JSON array of {id,label,required,hint}). Null = the programme's list, or the standard list for the level.
+  requirementsJson String?
 
   // Fees
   registrationFee Float?
@@ -428,6 +431,9 @@ model StudyApplication {
   matchedUniversities String    @default("[]") // JSON: array of university names
   admissionLetter     String?   // file URL
   preAdmissionOffer   String?   // file URL
+  // The admin's own list of documents for this student (JSON array of {id,label,required,hint}).
+  // Null = the matched programme's list, or the standard list for the level.
+  requirementsJson    String?
 
   // Admin-assigned opportunity (Flow A: admin matches student to a published opportunity).
   // Null until an admin matches them. Student only sees these details after approval.

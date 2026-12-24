@@ -11,6 +11,8 @@ import {
 import { AdminApplicationActions } from "./actions"
 import { MatchOpportunity, type MatchableOpportunity } from "./match-opportunity"
 import { StudyFeesAdmin, type AdminFee } from "./study-fees-admin"
+import { StudyRequirementsAdmin } from "./study-requirements-admin"
+import { requirementsFor, type RequirementSource, type StudyDoc } from "@/lib/study-process"
 import { followsStudyProcess, FEE_STAGE_LABEL, type FeeStage } from "@/lib/study-process"
 import { getFees } from "@/lib/study-fees"
 
@@ -328,7 +330,22 @@ export default async function AdminApplicationCasePage({
       : null
   const studyProcess = followsStudyProcess(app.modelType, oppType)
   let studyFees: AdminFee[] = []
+  let studyDocs: { docs: StudyDoc[]; source: RequirementSource } | null = null
   if (studyProcess) {
+    // The documents this student will be asked for after pre-admission.
+    if (app.modelType === "study") {
+      const row = await db.studyApplication.findUnique({
+        where: { id },
+        select: { requirementsJson: true, degreeLevel: true, matchedOpportunity: { select: { requiredDocuments: true, degreeLevel: true } } },
+      })
+      studyDocs = requirementsFor(row?.requirementsJson, row?.matchedOpportunity?.requiredDocuments, row?.matchedOpportunity?.degreeLevel ?? row?.degreeLevel)
+    } else {
+      const row = await db.application.findUnique({
+        where: { id },
+        select: { requirementsJson: true, opportunity: { select: { requiredDocuments: true, degreeLevel: true } } },
+      })
+      studyDocs = requirementsFor(row?.requirementsJson, row?.opportunity.requiredDocuments, row?.opportunity.degreeLevel)
+    }
     const lines = await getFees(app.id, app.modelType)
     const markers = await db.user.findMany({
       where: { id: { in: lines.map((l) => l.markedById).filter((x): x is string => !!x) } },
@@ -727,6 +744,12 @@ export default async function AdminApplicationCasePage({
             />
           )}
 
+          {studyProcess && studyDocs && (
+            <StudyRequirementsAdmin
+              key={studyDocs.source + studyDocs.docs.map((d) => d.id).join("|")}
+              applicationId={app.id} docs={studyDocs.docs} source={studyDocs.source}
+            />
+          )}
           {studyProcess && <StudyFeesAdmin applicationId={app.id} fees={studyFees} />}
 
           <AdminApplicationActions application={actionsApp} adminId={admin.id} />

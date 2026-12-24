@@ -81,7 +81,7 @@ interface NormApp {
   /** True for Flow A cases an admin has not matched yet. */
   awaitingMatch?: boolean
   /** Set when the case follows EA's study process (lib/study-process.ts). */
-  study?: { programmeDocs: string | null; degreeLevel: string | null } | null
+  study?: { programmeDocs: string | null; degreeLevel: string | null; custom: string | null } | null
 }
 
 async function findApp(id: string, userId: string): Promise<NormApp | null> {
@@ -102,7 +102,7 @@ async function findApp(id: string, userId: string): Promise<NormApp | null> {
     registrationFee: a.registrationFee, processingFee: a.processingFee,
     adminNotes: a.adminNotes, admissionLetter: a.admissionLetter, coverLetter: a.coverLetter,
     study: followsStudyProcess("application", a.opportunity.type)
-      ? { programmeDocs: a.opportunity.requiredDocuments, degreeLevel: a.opportunity.degreeLevel }
+      ? { programmeDocs: a.opportunity.requiredDocuments, degreeLevel: a.opportunity.degreeLevel, custom: a.requirementsJson }
       : null,
     extraFields: [
       ...(a.gpa ? [{ label: "GPA", value: String(a.gpa) }] : []),
@@ -165,7 +165,7 @@ async function findApp(id: string, userId: string): Promise<NormApp | null> {
     slaBreached: s.slaBreached, feePaid: s.feePaid,
     registrationFee: s.registrationFee, processingFee: s.processingFee,
     adminNotes: s.adminNotes, admissionLetter: s.admissionLetter,
-    study: { programmeDocs: s.matchedOpportunity?.requiredDocuments ?? null, degreeLevel: s.matchedOpportunity?.degreeLevel ?? s.degreeLevel },
+    study: { programmeDocs: s.matchedOpportunity?.requiredDocuments ?? null, degreeLevel: s.matchedOpportunity?.degreeLevel ?? s.degreeLevel, custom: s.requirementsJson },
     extraFields: [
       { label: "Full Name", value: s.fullName },
       { label: "Degree Level", value: s.degreeLevel },
@@ -361,7 +361,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     rateLine = parts.length ? `Rate today: ${parts.join(" · ")}.` : null
   }
   const studyDocs = study && requirementsUnlocked(app.status)
-    ? documentsAfterPreAdmission(study.programmeDocs, study.degreeLevel)
+    ? documentsAfterPreAdmission(study.programmeDocs, study.degreeLevel, study.custom)
     : null
   const isApproved = ["ACCEPTED", "APPROVED", "PAYMENT_PENDING", "PAYMENT_COMPLETED", "PROCESSING", "COMPLETED"].includes(app.status)
   // The old single-payment panel is not used by study applications.
