@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { schoolCover } from "@/lib/school-photo"
 import Image from "next/image"
 
 export interface UniversityCardProps {
@@ -15,12 +16,13 @@ export interface UniversityCardProps {
 }
 
 export function UniversityCard({ uni, programCount = 0 }: UniversityCardProps) {
+  const cover = schoolCover(uni.coverUrl)
   return (
     <Link href={`/universities/${uni.slug}`} className="group block">
       <div className="site-photo flex aspect-[4/3] items-center justify-center">
-        {uni.coverUrl ? (
+        {cover ? (
           <Image
-            src={uni.coverUrl}
+            src={cover}
             alt=""
             fill
             unoptimized

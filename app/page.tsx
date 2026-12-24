@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { HIDDEN_COVERS } from "@/lib/school-photo"
 import { ArrowRight } from "lucide-react"
 import { db } from "@/lib/db"
 import { PublicShell } from "@/components/public/public-shell"
@@ -37,7 +38,7 @@ export default async function HomePage() {
     countByLevel(),
     fetchPrograms({ take: 6 }),
     db.university.findMany({
-      where: { isActive: true, coverUrl: { not: null } },
+      where: { isActive: true, AND: [{ coverUrl: { not: null } }, { coverUrl: { notIn: HIDDEN_COVERS } }] },
       orderBy: [{ isFeatured: "desc" }, { opportunities: { _count: "desc" } }, { name: "asc" }],
       take: 3,
       include: { _count: { select: { opportunities: { where: { isActive: true, type: STUDY_TYPE } } } } },

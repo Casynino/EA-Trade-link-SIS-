@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { schoolCover } from "@/lib/school-photo"
 import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
@@ -73,7 +74,8 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
   }
   lead = lead.trim()
   const paragraphs = about.slice(lead.length).trim().split(/\n{2,}/).map((x) => x.trim()).filter(Boolean)
-  const bigCover = uni.coverUrl && isOurs(uni.coverUrl) ? uni.coverUrl : null
+  const cover = schoolCover(uni.coverUrl)
+  const bigCover = cover && isOurs(cover) ? cover : null
   let gallery: string[] = []
   try {
     const parsed = JSON.parse(uni.gallery || "[]")
@@ -81,7 +83,7 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
   } catch {
     gallery = []
   }
-  const sidePhoto = uni.coverUrl && !bigCover ? uni.coverUrl : null
+  const sidePhoto = cover && !bigCover ? cover : null
 
   const logo = uni.logoUrl && (
     <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:h-20 sm:w-20">
