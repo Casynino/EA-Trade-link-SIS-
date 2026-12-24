@@ -70,8 +70,8 @@ export default async function HomePage() {
       link: "See programmes",
     },
     {
-      // two lines of capitals of about the same length and a gold line that fits under them, like STUDY / ABROAD; words chosen by Nino, 2026-12-24
-      title: "Do business in China",
+      // two lines of capitals of about the same length and a gold line that fits under them, like STUDY / ABROAD: every slide is two short lines of capitals (8 letters at most) and a gold line, so all slides look the same (Nino, 2026-12-24)
+      title: "Business in China",
       accent: "the easy way",
       line: "Business visa, factory visits and product sourcing, arranged for you from Tanzania.",
       href: "/business",
@@ -80,7 +80,7 @@ export default async function HomePage() {
     ...(eventCount > 0
       ? [
           {
-            title: "Canton Fair Guangzhou",
+            title: "Canton Fair",
             accent: "and trade events",
             line: "Registration, interpreter and hotel for the fairs that matter to your business.",
             href: "/business/events",
@@ -91,8 +91,8 @@ export default async function HomePage() {
     ...(jobs.length > 0
       ? [
           {
-            title: "Work",
-            accent: "in China",
+            title: "Work in China",
+            accent: "and internships",
             line: "Jobs and internships open to East Africans.",
             href: "/jobs",
             link: "See open jobs",
