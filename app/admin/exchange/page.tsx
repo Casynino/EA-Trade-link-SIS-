@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/utils"
 import { ExchangeRateEditor } from "@/components/admin/exchange-rate-editor"
 import Link from "next/link"
+import { METHODS, PURPOSES, type Method, type Purpose } from "@/lib/exchange"
 
 export const dynamic = "force-dynamic"
 
@@ -61,6 +62,8 @@ export default async function AdminExchangePage() {
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Client</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Direction</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Amount</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">For</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Receive by</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Rate Used</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Status</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Date</th>
@@ -82,6 +85,8 @@ export default async function AdminExchangePage() {
                   <td className="px-4 py-3 text-xs font-medium">
                     {req.amount.toLocaleString()} {req.currency}
                   </td>
+                  <td className="px-4 py-3 text-xs">{req.purpose ? PURPOSES[req.purpose as Purpose] ?? req.purpose : "—"}</td>
+                  <td className="px-4 py-3 text-xs">{req.payoutMethod ? METHODS[req.payoutMethod as Method]?.label ?? req.payoutMethod : "—"}</td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">
                     {req.rateUsed ? req.rateUsed.toFixed(4) : "—"}
                   </td>

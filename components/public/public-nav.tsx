@@ -4,7 +4,8 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { Menu, X } from "lucide-react"
+import { ArrowRight } from "lucide-react"
+import { WhatsAppMark, WHATSAPP } from "./whatsapp"
 
 const LINKS = [
   { href: "/programs", label: "Programmes" },
@@ -28,6 +29,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
 /**
  * The public header. Over a full-screen hero it starts see-through and turns
  * solid once the visitor scrolls; on every other page it is solid from the top.
+ * On a phone "Menu" opens a full night sheet that wipes down, with big numbered links (arranged like ORA's menu).
  */
 export function PublicNav({ overHero = false }: { overHero?: boolean }) {
   const { data: session, status } = useSession()
@@ -46,13 +48,21 @@ export function PublicNav({ overHero = false }: { overHero?: boolean }) {
     return () => window.removeEventListener("scroll", onScroll)
   }, [])
 
-  // The menu never stays open across a page change.
+  // The menu never stays open across a page change, and the page behind it does not scroll.
   useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    document.documentElement.style.overflow = "hidden"
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    window.addEventListener("keydown", esc)
+    return () => { document.documentElement.style.overflow = ""; window.removeEventListener("keydown", esc) }
+  }, [open])
 
-  const solid = !overHero || scrolled || open
+  const solid = (!overHero || scrolled) && !open
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/")
 
   return (
+    <>
     <header
       className={`${overHero ? "fixed" : "sticky"} inset-x-0 top-0 z-50 transition-colors duration-300`}
       style={{
@@ -106,40 +116,61 @@ export function PublicNav({ overHero = false }: { overHero?: boolean }) {
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
-            className="-mr-2 flex h-11 w-11 items-center justify-center lg:hidden"
+            className="-mr-2.5 flex h-11 w-11 items-center justify-center lg:hidden"
           >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {/* two lines that cross when the menu is open; no word beside them (Nino, 2026-12-24) */}
+            <span className="relative block h-[9px] w-[22px]" aria-hidden>
+              <span className={`absolute left-0 h-[1.5px] w-[22px] bg-current transition-all duration-300 ${open ? "top-1 rotate-45" : "top-0"}`} />
+              <span className={`absolute left-0 h-[1.5px] w-[22px] bg-current transition-all duration-300 ${open ? "top-1 -rotate-45" : "top-2"}`} />
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Phone menu: a slim card under the bar */}
+    </header>
+
       {open && (
-        <div className="site-wrap pb-4 lg:hidden">
-          <nav className="site-panel overflow-hidden" aria-label="Menu">
-            {LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={isActive(l.href) ? "page" : undefined}
-                className="site-rule flex min-h-[50px] items-center justify-between px-4 text-[15px] font-medium first:border-t-0"
-                style={{ color: isActive(l.href) ? "var(--gold)" : "var(--ink)" }}
-              >
-                {l.label}
-              </Link>
-            ))}
+        <div className="menu-sheet lg:hidden">
+          <nav aria-label="Menu" className="flex flex-col">
+            {[{ href: "/", label: "Home" }, ...LINKS].map((l, i) => {
+              const on = l.href === "/" ? pathname === "/" : isActive(l.href)
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={on ? "page" : undefined}
+                  className="site-rise flex items-baseline justify-between gap-4 border-b py-[14px]"
+                  style={{ borderColor: "var(--line)", animationDelay: `${0.12 + i * 0.05}s` }}
+                >
+                  <span className="menu-name" style={{ color: on ? "var(--gold)" : "var(--ink)" }}>{l.label}</span>
+                  <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em]" style={{ color: "var(--gold)" }}>0{i + 1}</span>
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="site-rise mt-8 flex items-center justify-between" style={{ animationDelay: "0.5s" }}>
+            <Link href={isLoggedIn ? dashHref : "/apply-to-china"} onClick={() => setOpen(false)} className="site-link !text-[17px]">
+              {isLoggedIn ? "My dashboard" : "Apply now"}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
             {!isLoggedIn && (
-              <Link
-                href="/login"
-                className="site-rule flex min-h-[50px] items-center px-4 text-[15px] font-medium sm:hidden"
-                style={{ color: "var(--dim)" }}
-              >
+              <Link href="/login" onClick={() => setOpen(false)} className="py-2 text-[15px] font-medium" style={{ color: "var(--dim)" }}>
                 Sign in
               </Link>
             )}
-          </nav>
+          </div>
+
+          <div className="site-rise mt-auto flex items-center justify-between gap-4 pt-10" style={{ animationDelay: "0.6s" }}>
+            <p className="text-[12px]" style={{ color: "var(--dim)" }}>Study abroad · Business in China</p>
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[13px] font-medium" style={{ color: "var(--ink)" }}>
+              <WhatsAppMark className="h-4 w-4 text-[#25d366]" />
+              WhatsApp
+            </a>
+          </div>
         </div>
       )}
-    </header>
+    </>
   )
 }

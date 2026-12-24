@@ -1,5 +1,6 @@
 #!/bin/bash
-# Films the three loops and their covers into public/film. Run from anywhere: bash scripts/film/all.sh [name ...]
+# Films the six loops (three places, upright and wide) and their covers into public/film.
+# Run from anywhere: bash scripts/film/all.sh [name ...]   e.g. bash scripts/film/all.sh fair-p fair-l
 set -e
 cd "$(dirname "$0")"
 export THREE="$PWD/../../node_modules/three"
@@ -12,7 +13,9 @@ film() { # name shot shape extra...
   cp "$TMP/$name.jpg" "$OUT/$name.jpg"; cwebp -quiet -q 80 "$TMP/$name.jpg" -o "$OUT/$name.webp"
 }
 want() { [ $# -eq 0 ] && return 0; for a in "$@"; do [ "$a" = "$NAME" ] && return 0; done; return 1; }
-NAME=hall-p; want "$@" && film hall-p gate portrait --h 1440 --w 720
-NAME=gate-l; want "$@" && film gate-l gate landscape --h 900
-NAME=home-l; want "$@" && film home-l home landscape --h 900
+# each place on the lot (study: the university, trade: EA's warehouse yard, fair: the trade fair hall), upright and wide
+for PLACE in study trade fair; do
+  NAME=$PLACE-p; want "$@" && film $PLACE-p gate@$PLACE portrait --h 1440 --w 720
+  NAME=$PLACE-l; want "$@" && film $PLACE-l gate@$PLACE landscape --h 900
+done
 ls -la "$OUT"

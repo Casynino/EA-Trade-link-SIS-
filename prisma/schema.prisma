@@ -324,6 +324,13 @@ model ExchangeRequest {
   rateUsed        Float?
   notes           String?
   adminNotes      String?
+  // What the money is for and where it must arrive (see lib/exchange.ts). Null on requests made before 2026-12-24.
+  purpose         String?   // SUPPLIER | PERSONAL
+  supplierName    String?
+  payoutMethod    String?   // ALIPAY | WECHAT | BANK_CN | MOBILE_MONEY | BANK_TZ
+  payoutName      String?   // the account holder
+  payoutAccount   String?   // Alipay / WeChat ID, phone or account number
+  payoutBank      String?   // bank or mobile network, when the method needs one
   completedAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt

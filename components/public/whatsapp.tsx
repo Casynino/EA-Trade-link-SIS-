@@ -8,6 +8,8 @@ import { instrument } from "@/lib/site-fonts"
 
 /** EA Trade Link's WhatsApp line (the same number as the footer). */
 const BASE = "https://wa.me/255672037939"
+/** The plain chat link, for places that only need the number. */
+export const WHATSAPP = BASE
 const NAME = "EA Trade Link"
 
 export const WhatsAppMark = ({ className }: { className: string }) => (
@@ -47,7 +49,7 @@ function AskCard({ onClose }: { onClose: () => void }) {
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="ask-title" tabIndex={-1} className="ask-card fixed bottom-4 right-4 z-[61] w-[min(17.5rem,calc(100vw-2rem))] origin-bottom-right overflow-hidden rounded-[18px] bg-white shadow-[0_24px_60px_-18px_rgba(0,0,0,0.5)] outline-none lg:bottom-6 lg:right-6">
         <div className="relative flex h-16 items-center bg-[#070b1c]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/film/gate-l.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_70%]" />
+          <img src="/film/study-l.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_70%]" />
           <span className="absolute inset-0 bg-gradient-to-r from-[#070b1c] from-30% via-[#070b1c]/80 via-60% to-[#070b1c]/25" />
           <div className="relative flex items-center gap-2.5 pl-3.5 text-white">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-[#070b1c] text-[13px] font-extrabold tracking-tight ring-1 ring-white/80"><span>EA<span className="text-[#d4af37]">.</span></span></span>

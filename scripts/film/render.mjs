@@ -1,6 +1,7 @@
 /* Films the EA Trade Link set. Usage (needs `three` installed somewhere, Google Chrome and ffmpeg):
-     THREE=/path/to/node_modules/three node scripts/film/render.mjs <shot> <landscape|portrait> <out> [--still t] [--n passes] [--h 900] [--w 1920] [--fps 30] [--sec 12] [--crf 25]
-   shot: gate (the sign-in loop) | reel (the opening of the promo videos). See README.md. */
+     THREE=/path/to/node_modules/three node scripts/film/render.mjs <shot> <landscape|portrait> <out> [--still t] [--n passes] [--h 900] [--w 1920] [--fps 30] [--sec 12] [--crf 25] [--from 0 --to 1]
+   shot: camera@place. Cameras: gate (sign-in, phones), home (wide, far), door (closer, for the promo videos).
+   Places: study (the university), trade (the warehouse yard), fair (the trade fair hall). See README.md. */
 import { spawn } from "node:child_process"; import fs from "node:fs"; import http from "node:http"; import os from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url)), three = process.env.THREE; if (!three) throw new Error("Set THREE to a node_modules/three folder");
 const [shot, shape, out, ...rest] = process.argv.slice(2); const opt = (k, d) => { const i = rest.indexOf("--" + k); return i < 0 ? d : Number(rest[i + 1]); };
@@ -27,7 +28,8 @@ try {
   else {
     const total = Math.round(fps * sec);
     sink = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "veryslow", "-crf", String(opt("crf", 23)), "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out], { stdio: ["pipe", "inherit", "inherit"] });
-    for (let i = 0; i < total; i++) { await ev$(`frame({shot:"${shot}",t:${i / total},n:${n},ev:${ev}})`); if (i % 20 === 0) console.log(i, "/", total, Math.round((Date.now() - t0) / 1000) + "s"); }
+    const from = opt("from", 0), to = opt("to", 1);   // a part of the 16 s loop: --from 0 --to 0.5 --sec 8
+    for (let i = 0; i < total; i++) { await ev$(`frame({shot:"${shot}",t:${from + (to - from) * i / total},n:${n},ev:${ev}})`); if (i % 20 === 0) console.log(i, "/", total, Math.round((Date.now() - t0) / 1000) + "s"); }
     sink.stdin.end(); await new Promise((r) => sink.on("close", r));
   }
   console.log("done", out, Math.round((Date.now() - t0) / 1000) + "s");

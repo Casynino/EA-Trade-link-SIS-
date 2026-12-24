@@ -12,7 +12,7 @@ export const viewport: Viewport = { themeColor: "#070b1c" }
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`site ${archivo.variable} ${instrument.variable} relative isolate min-h-dvh`}>
-      <Film shot="gate" className="gate-film" />
+      <Film className="gate-film" />
       <div className="gate-shade pointer-events-none fixed inset-x-0 top-0 -z-[1] h-[52svh] bg-gradient-to-b from-[#060a1a]/70 via-[#060a1a]/25 to-transparent" aria-hidden />
 
       <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">

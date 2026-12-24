@@ -452,30 +452,28 @@ a:hover > .site-photo img, a:focus-visible > .site-photo img { transform: scale(
   transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 .reveal.in { opacity: 1; transform: none; }
 
-/* Home banner: our film fills the whole screen (and runs on under a phone's toolbar). The words are placed like
-   JOVA's opening. The film is fitted to the foot of the screen, so the hall's roof is always at a known height:
-   `--roof` is that height, and the words stand just above it.
-   Upright screens: the tall film (1:2, roof at 39% of its height), words in the sky above the hall.
-   In-between windows: the wide film with the hall in the middle (16:9, roof at 62%), words above it.
-   Wide screens: the hall stands to the right, the words low on the left. */
-.hero { position: relative; isolation: isolate; height: 100svh; min-height: 560px; overflow: hidden; background: var(--night); --roof: max(78vw, 39lvh); }
+/* Home banner: the live city fills the whole screen (and runs on under a phone's toolbar).
+   Phones, tablets and upright windows: the words stand in the sky under the header; the city is drawn a little
+   closer and comes up to just under them (components/scene/city.js keeps its towers below the words).
+   Wide screens: the words stand low on the left, the city on the right. */
+.hero { position: relative; isolation: isolate; height: 100svh; min-height: 560px; overflow: hidden; }
 @supports (height: 100lvh) { .hero { height: 100lvh; } }
-.hero-film { position: absolute; inset: 0; z-index: -2; }
-.hero-shade { background: linear-gradient(to bottom, rgba(5, 8, 20, 0.55), rgba(5, 8, 20, 0.12) 38%, transparent 56%); }
-.hero-words { position: absolute; inset-inline: 0; bottom: calc(var(--roof) + 8svh); z-index: 1; text-shadow: 0 1px 22px rgba(7, 11, 28, 0.7), 0 0 3px rgba(7, 11, 28, 0.5); }
+/* The banner has no floor of its own: its foot melts into the page's sky, so the banner and the page under it read as one place (Nino, 2026-12-24: "looks like two apps") */
+.hero-film { position: absolute; inset: 0; z-index: -2; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 9svh), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 9svh), transparent 100%); }
+.hero-shade { background: linear-gradient(to bottom, rgba(5, 8, 20, 0.6), rgba(5, 8, 20, 0.25) 34%, transparent 52%); }
+.hero-words { position: absolute; inset-inline: 0; top: calc(env(safe-area-inset-top) + 60px + 7svh); z-index: 1; text-shadow: 0 1px 22px rgba(7, 11, 28, 0.7), 0 0 3px rgba(7, 11, 28, 0.5); }
 .hero-title { font-size: var(--tall); line-height: 0.98; }
-.hero-accent { font-size: 1.3em; line-height: 0.92; padding-bottom: 0.12em; }
+.hero-accent { font-size: calc(var(--fit, 1.3) * 1em); line-height: 0.92; padding-bottom: 0.12em; margin-top: 0.06em; }
 .hero-text { display: none; }
 .hero-tabs { position: absolute; inset-inline: 0; z-index: 1; display: flex; justify-content: center; gap: 6px; bottom: calc(100lvh - 100dvh + env(safe-area-inset-bottom) + 10px); }
 @media (min-aspect-ratio: 7/10) {
-  .hero { --roof: max(62lvh, 34.9vw); }
-  .hero-words { bottom: calc(var(--roof) + 3svh); }
   .hero-title { font-size: min(var(--tall), 5.2svh); }
 }
 @media (min-aspect-ratio: 5/4) {
   .hero-shade { background: linear-gradient(to bottom, rgba(5, 8, 20, 0.5), transparent 30%), linear-gradient(to right, rgba(5, 8, 20, 0.82), rgba(5, 8, 20, 0.5) 30%, transparent 52%); }
-  .hero-words { bottom: 13svh; }
+  .hero-words { top: auto; bottom: 13svh; }
   .hero-title { font-size: var(--wide); }
+  .hero-accent { font-size: 1.3em; margin-top: 0; }
   .hero-text { display: block; margin-top: 1.1rem; max-width: min(27rem, 34vw); font-size: 1.12rem; line-height: 1.55; color: rgba(243, 241, 234, 0.9); }
 }
 
@@ -493,7 +491,7 @@ a:hover > .site-photo img, a:focus-visible > .site-photo img { transform: scale(
 .site-sky { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, #060a1c 0%, #0d1033 55%, #3b2444 100%); }
 .site-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease; }
 .site-sky canvas[data-live] { opacity: 1; }
-.site-sky svg { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: var(--skyline); opacity: calc(0.42 + 0.58 * var(--seen, 0)); }
+.site-sky svg { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: var(--skyline); opacity: calc((0.42 + 0.58 * var(--seen, 0)) * var(--clear, 1)); }
 .site { --skyline: clamp(150px, 30svh, 290px); }
 .site-sky-room { height: var(--skyline); }
 @keyframes site-sky-window { 0%, 42%, 100% { opacity: 0.8; } 50%, 92% { opacity: 0.08; } }
@@ -519,6 +517,17 @@ a:hover > .site-photo img, a:focus-visible > .site-photo img { transform: scale(
 }
 @keyframes site-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 .site-rise { animation: site-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* The phone menu: a full night sheet that wipes down from the bar, with big numbered links (see PublicNav) */
+@keyframes menu-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.menu-sheet {
+  position: fixed; inset: 0; z-index: 49; display: flex; flex-direction: column; overflow-y: auto;
+  background: linear-gradient(180deg, #070b1c, #0b1130);
+  padding: calc(env(safe-area-inset-top) + 60px + 1.25rem) 1.5rem calc(env(safe-area-inset-bottom) + 1.5rem);
+  animation: menu-wipe 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* names in ordinary letters, not capitals (Nino, 2026-12-24) */
+.menu-name { font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: clamp(1.75rem, 8.2vw, 2.5rem); line-height: 1.05; letter-spacing: -0.025em; }
+@media (prefers-reduced-motion: reduce) { .menu-sheet { animation: none; } }
 @keyframes site-drift { from { transform: scale(1.02); } to { transform: scale(1.09); } }
 .site-drift { animation: site-drift 14s ease-out both; }
 

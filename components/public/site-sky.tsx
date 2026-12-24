@@ -73,6 +73,9 @@ export function SiteSky() {
       raf = 0
       const gap = document.querySelector("[data-skyline-view]")?.getBoundingClientRect(), h = window.innerHeight
       root.current?.style.setProperty("--seen", (gap ? Math.min(1, Math.max(0, (h - gap.top) / Math.max(1, gap.height))) : 0).toFixed(3))
+      // under a full-screen banner the skyline stays down until the banner has begun to leave, so it never shows through the banner's soft foot
+      const hero = document.querySelector(".hero")?.getBoundingClientRect()
+      root.current?.style.setProperty("--clear", (hero ? Math.min(1, Math.max(0, (h * 0.78 - hero.bottom) / (h * 0.3))) : 1).toFixed(3))
     }
     const ask = () => { raf ||= requestAnimationFrame(light) }
     ask()

@@ -41,5 +41,5 @@ public/uploads/
 # Downloaded partner catalogue (large, re-creatable with scripts/catalog)
 .catalog/
 
-# files people upload on a local machine (private documents)
-/public/uploads/
+# promo videos are made here but kept out of the site's repository
+/Videos/
