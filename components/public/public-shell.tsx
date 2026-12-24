@@ -1,51 +1,64 @@
 import { PublicNav } from "./public-nav"
 import { PublicFooter } from "./public-footer"
-import { PageBackground } from "@/components/ui/page-background"
+import { archivo, instrument } from "@/lib/site-fonts"
 
-/** Chrome shared by every public page: nav, background, footer. */
-export function PublicShell({ children }: { children: React.ReactNode }) {
+/**
+ * Chrome shared by every public page. `overHero` lets the header lie over a
+ * full-screen picture at the top of the page.
+ */
+export function PublicShell({
+  children,
+  overHero = false,
+}: {
+  children: React.ReactNode
+  overHero?: boolean
+}) {
   return (
-    <div className="relative flex min-h-screen flex-col" style={{ background: "#05091a" }}>
-      <PageBackground />
-      <PublicNav />
-      <main className="relative z-10 flex-1">{children}</main>
+    <div className={`site ${archivo.variable} ${instrument.variable} flex min-h-screen flex-col`}>
+      <PublicNav overHero={overHero} />
+      <main className="flex-1">{children}</main>
       <PublicFooter />
     </div>
   )
 }
 
-/** Standard page heading used across the browse pages. */
+/** Page title: one bold line ending in a gold full stop, one quiet sentence. */
 export function PublicPageHeader({
-  eyebrow,
   title,
   description,
   children,
 }: {
-  eyebrow?: string
   title: string
   description?: string
   children?: React.ReactNode
 }) {
   return (
-    <header className="mx-auto max-w-7xl px-5 pb-8 pt-12 sm:px-6">
-      {eyebrow && (
-        <p
-          className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: "#D4AF37" }}
-        >
-          {eyebrow}
-        </p>
-      )}
-      <h1 className="text-3xl font-black leading-tight text-white sm:text-4xl">{title}</h1>
-      {description && (
-        <p
-          className="mt-3 max-w-2xl text-[15px] leading-relaxed"
-          style={{ color: "rgba(255,255,255,0.5)" }}
-        >
-          {description}
-        </p>
-      )}
+    <header className="site-wrap pb-7 pt-10 sm:pt-14">
+      <h1 className="site-h1">
+        {title}
+        <span className="site-dot">.</span>
+      </h1>
+      {description && <p className="site-dim mt-3 max-w-xl text-[15px] leading-relaxed">{description}</p>}
       {children}
     </header>
+  )
+}
+
+/** The one shape every "nothing here" message takes. */
+export function PublicEmpty({
+  title,
+  text,
+  children,
+}: {
+  title: string
+  text: string
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="site-panel px-6 py-10 text-center">
+      <h2 className="text-[17px] font-semibold">{title}</h2>
+      <p className="site-dim mx-auto mt-2 max-w-sm text-[14px] leading-relaxed">{text}</p>
+      {children && <div className="mt-6 flex flex-wrap items-center justify-center gap-3">{children}</div>}
+    </div>
   )
 }

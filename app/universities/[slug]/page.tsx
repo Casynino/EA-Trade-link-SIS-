@@ -2,10 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
-import {
-  MapPin, Trophy, Users, CalendarDays, Globe, ArrowRight, ArrowLeft, GraduationCap,
-} from "lucide-react"
-import { PublicShell } from "@/components/public/public-shell"
+import { ArrowRight } from "lucide-react"
+import { PublicShell, PublicEmpty } from "@/components/public/public-shell"
 import { ProgramCard } from "@/components/public/program-card"
 import { db } from "@/lib/db"
 import { STUDY_TYPE } from "@/lib/program-query"
@@ -14,7 +12,7 @@ import { STUDY_LEVELS } from "@/lib/study-levels"
 export const dynamic = "force-dynamic"
 
 const DEFAULT_COVER =
-  "https://images.unsplash.com/photo-1562774053-701939374585?w=1600&auto=format&fit=crop&q=80"
+  "https://images.unsplash.com/photo-1562774053-701939374585?w=2000&auto=format&fit=crop&q=80"
 
 async function getUniversity(slug: string) {
   return db.university.findFirst({
@@ -23,7 +21,9 @@ async function getUniversity(slug: string) {
       opportunities: {
         where: { isActive: true, type: STUDY_TYPE },
         orderBy: [{ isFeatured: "desc" }, { deadline: "asc" }],
-        include: { university: { select: { slug: true, name: true, city: true, country: true, logoUrl: true } } },
+        include: {
+          university: { select: { slug: true, name: true, city: true, country: true, logoUrl: true } },
+        },
       },
     },
   })
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   })
   if (!uni) return { title: "University" }
   return {
-    title: `${uni.name} — Study in ${uni.city}`,
+    title: `${uni.name}, ${uni.city}`,
     description:
       uni.about?.slice(0, 155) ??
       `Programmes, scholarships and application support for ${uni.name} in ${uni.city}, ${uni.country}.`,
@@ -54,184 +54,109 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
     level: l,
     items: programs.filter((p) => p.degreeLevel === l.value),
   })).filter((g) => g.items.length > 0)
-  const unlevelled = programs.filter((p) => !p.degreeLevel)
+  const other = programs.filter((p) => !STUDY_LEVELS.some((l) => l.value === p.degreeLevel))
 
+  // One plain line of facts, only the ones the admin filled in.
   const facts = [
-    uni.ranking ? { icon: Trophy, label: "National ranking", value: `#${uni.ranking}` } : null,
-    uni.studentCount
-      ? { icon: Users, label: "Students", value: uni.studentCount.toLocaleString() }
-      : null,
-    uni.foundedYear ? { icon: CalendarDays, label: "Founded", value: String(uni.foundedYear) } : null,
-    { icon: GraduationCap, label: "Programmes", value: String(programs.length) },
-  ].filter(Boolean) as { icon: React.ElementType; label: string; value: string }[]
+    uni.ranking ? `Ranked #${uni.ranking} in ${uni.country}` : null,
+    uni.foundedYear ? `Founded ${uni.foundedYear}` : null,
+    uni.studentCount ? `${uni.studentCount.toLocaleString("en-GB")} students` : null,
+  ].filter(Boolean)
 
   return (
-    <PublicShell>
-      {/* Cover */}
-      <div className="relative h-56 w-full overflow-hidden sm:h-72">
-        <Image
-          src={uni.coverUrl || DEFAULT_COVER}
-          alt=""
-          fill
-          priority
-          className="object-cover"
-          sizes="100vw"
-        />
+    <PublicShell overHero>
+      {/* The campus, full width, with the name over its dark foot */}
+      <section className="relative flex min-h-[420px] flex-col justify-end overflow-hidden" style={{ height: "min(72svh, 620px)" }}>
+        <Image src={uni.coverUrl || DEFAULT_COVER} alt="" fill priority sizes="100vw" className="object-cover" />
         <div
           className="absolute inset-0"
-          style={{ background: "linear-gradient(to top, #05091a 8%, rgba(5,9,26,0.55) 55%, rgba(5,9,26,0.25))" }}
+          style={{
+            background:
+              "linear-gradient(to top, #070b1c 3%, rgba(7,11,28,0.7) 38%, rgba(7,11,28,0.15) 66%, rgba(7,11,28,0.55) 100%)",
+          }}
+          aria-hidden
         />
-        <div className="absolute inset-x-0 top-0 mx-auto max-w-7xl px-5 pt-5 sm:px-6">
-          <Link
-            href="/universities"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-white/80 backdrop-blur-sm transition-colors hover:text-white"
-            style={{ background: "rgba(5,9,26,0.5)", border: "1px solid rgba(255,255,255,0.12)" }}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            All universities
-          </Link>
-        </div>
-      </div>
-
-      {/* Identity */}
-      <header className="mx-auto -mt-16 max-w-7xl px-5 sm:px-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          {uni.logoUrl && (
-            <div
-              className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-2.5 shadow-xl"
-            >
-              <Image src={uni.logoUrl} alt="" width={72} height={72} className="h-full w-full object-contain" />
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <h1 className="text-3xl font-black leading-tight text-white sm:text-4xl">{uni.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px]" style={{ color: "rgba(255,255,255,0.55)" }}>
-              {uni.chineseName && <span>{uni.chineseName}</span>}
-              <span className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5" />
+        <div className="site-wrap relative pb-8">
+          <div className="flex items-end gap-4">
+            {uni.logoUrl && (
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:h-20 sm:w-20">
+                <Image src={uni.logoUrl} alt="" width={72} height={72} className="h-full w-full object-contain" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1 className="site-h1">{uni.name}</h1>
+              <p className="mt-2 text-[15px]" style={{ color: "rgba(243,241,234,0.85)" }}>
+                {uni.chineseName ? `${uni.chineseName} · ` : ""}
                 {uni.city}
                 {uni.province && uni.province !== uni.city ? `, ${uni.province}` : ""}, {uni.country}
-              </span>
-              {uni.website && (
-                <a
-                  href={uni.website}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="flex items-center gap-1.5 transition-colors hover:text-white/80"
-                >
-                  <Globe className="h-3.5 w-3.5" />
-                  Official site
-                </a>
-              )}
+              </p>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Facts */}
-        <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {facts.map((f) => {
-            const Icon = f.icon
-            return (
-              <div
-                key={f.label}
-                className="rounded-xl px-4 py-3"
-                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.09)" }}
-              >
-                <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide" style={{ color: "rgba(255,255,255,0.4)" }}>
-                  <Icon className="h-3.5 w-3.5" />
-                  {f.label}
-                </p>
-                <p className="mt-1 text-xl font-black text-white">{f.value}</p>
-              </div>
-            )
-          })}
-        </div>
-      </header>
-
-      {/* About */}
-      {uni.about && (
-        <section className="mx-auto max-w-7xl px-5 pt-10 sm:px-6">
-          <h2 className="text-lg font-bold text-white">About {uni.name}</h2>
-          <div
-            className="mt-3 max-w-3xl space-y-3 text-[14.5px] leading-relaxed"
-            style={{ color: "rgba(255,255,255,0.58)" }}
-          >
-            {uni.about.split(/\n{2,}/).map((para, i) => (
-              <p key={i}>{para}</p>
-            ))}
-          </div>
+      {(facts.length > 0 || uni.about || uni.website) && (
+        <section className="site-wrap pt-8">
+          {facts.length > 0 && <p className="text-[15px] font-medium">{facts.join(" · ")}</p>}
+          {uni.about && (
+            <div className="site-dim mt-4 max-w-2xl space-y-3 text-[15.5px] leading-relaxed">
+              {uni.about.split(/\n{2,}/).map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
+          )}
+          {uni.website && (
+            <p className="mt-5">
+              <a href={uni.website} target="_blank" rel="noopener noreferrer nofollow" className="site-link">
+                Official website
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+            </p>
+          )}
         </section>
       )}
 
-      {/* Programmes */}
-      <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6">
-        <h2 className="text-2xl font-black text-white">Programmes at this university</h2>
-        <p className="mt-1.5 text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>
-          {programs.length === 0
-            ? "No programmes are published for this school yet."
-            : `${programs.length} ${programs.length === 1 ? "programme" : "programmes"} open for application.`}
-        </p>
-
-        {programs.length === 0 ? (
-          <div
-            className="mt-6 rounded-2xl p-10 text-center"
-            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.09)" }}
+      {programs.length === 0 ? (
+        <section className="site-wrap pt-12">
+          <PublicEmpty
+            title="Programmes for this school are being added"
+            text="Tell us you want to study here and we come back to you with what is open."
           >
-            <p className="mx-auto max-w-md text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>
-              Tell us you want to study here and we will come back to you with the
-              programmes and scholarships this university has open.
-            </p>
-            <Link
-              href="/apply-to-china"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-transform hover:scale-[1.02]"
-              style={{ background: "#D4AF37", color: "#05091a" }}
-            >
+            <Link href="/apply-to-china" className="site-btn">
               Start an application
               <ArrowRight className="h-4 w-4" />
             </Link>
-          </div>
-        ) : (
-          <div className="mt-8 space-y-10">
-            {byLevel.map(({ level, items }) => (
-              <div key={level.slug}>
-                <div className="mb-4 flex items-center justify-between gap-4">
-                  <h3 className="flex items-center gap-2 text-[15px] font-bold text-white">
-                    <level.icon className="h-4 w-4" style={{ color: "#D4AF37" }} />
-                    {level.label}
-                    <span className="text-[12px] font-medium" style={{ color: "rgba(255,255,255,0.4)" }}>
-                      ({items.length})
-                    </span>
-                  </h3>
-                  <Link
-                    href={`/programs/${level.slug}`}
-                    className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold transition-all hover:gap-1.5"
-                    style={{ color: "#D4AF37" }}
-                  >
-                    All {level.short.toLowerCase()}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((p) => (
-                    <ProgramCard key={p.id} opp={p} />
-                  ))}
-                </div>
+          </PublicEmpty>
+        </section>
+      ) : (
+        <>
+          {byLevel.map(({ level, items }) => (
+            <section key={level.slug} className="site-wrap pt-12">
+              <h2 className="site-h2 mb-6">
+                {level.label}
+                <span className="site-dot">.</span>
+              </h2>
+              <div className="site-grid">
+                {items.map((p) => (
+                  <ProgramCard key={p.id} opp={p} />
+                ))}
               </div>
-            ))}
-
-            {unlevelled.length > 0 && (
-              <div>
-                <h3 className="mb-4 text-[15px] font-bold text-white">Other programmes</h3>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {unlevelled.map((p) => (
-                    <ProgramCard key={p.id} opp={p} />
-                  ))}
-                </div>
+            </section>
+          ))}
+          {other.length > 0 && (
+            <section className="site-wrap pt-12">
+              <h2 className="site-h2 mb-6">
+                Other programmes<span className="site-dot">.</span>
+              </h2>
+              <div className="site-grid">
+                {other.map((p) => (
+                  <ProgramCard key={p.id} opp={p} />
+                ))}
               </div>
-            )}
-          </div>
-        )}
-      </section>
+            </section>
+          )}
+        </>
+      )}
     </PublicShell>
   )
 }

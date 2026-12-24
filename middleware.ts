@@ -20,6 +20,7 @@ const FULLY_PUBLIC = [
   "/universities",
   "/scholarships",
   "/business",
+  "/jobs",
   "/auth/student/login",
   "/auth/student/register",
   "/auth/business/login",

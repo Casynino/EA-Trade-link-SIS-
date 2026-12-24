@@ -1,273 +1,143 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { Globe2, ChevronDown, Menu, X, LayoutDashboard } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { STUDY_LEVELS } from "@/lib/study-levels"
+import { Menu, X } from "lucide-react"
 
-const BUSINESS_LINKS = [
-  { href: "/business/visa",            label: "Business Visa",        desc: "Invitation letter and visa support" },
-  { href: "/business/events",          label: "Canton Fair & Expos",  desc: "Trade fairs, exhibitions, conferences" },
-  { href: "/business/factory-visits",  label: "Factory Visits",       desc: "Verified factory tours with an interpreter" },
-  { href: "/business/sourcing",        label: "Product Sourcing",     desc: "We find and vet suppliers for you" },
+const LINKS = [
+  { href: "/programs", label: "Programmes" },
+  { href: "/universities", label: "Universities" },
+  { href: "/scholarships", label: "Scholarships" },
+  { href: "/business", label: "Business" },
+  { href: "/jobs", label: "Jobs" },
 ]
 
-export function PublicNav() {
+export function Wordmark({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`whitespace-nowrap text-[17px] font-extrabold tracking-tight ${className}`}
+      style={{ fontFamily: "var(--font-archivo), ui-sans-serif, system-ui, sans-serif" }}
+    >
+      EA Trade Link<span className="site-dot">.</span>
+    </span>
+  )
+}
+
+/**
+ * The public header. Over a full-screen hero it starts see-through and turns
+ * solid once the visitor scrolls; on every other page it is solid from the top.
+ */
+export function PublicNav({ overHero = false }: { overHero?: boolean }) {
   const { data: session, status } = useSession()
   const pathname = usePathname()
-  const [openMenu, setOpenMenu] = useState<string | null>(null)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
 
   const isLoggedIn = status === "authenticated"
   const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(session?.user?.role ?? "")
   const dashHref = isAdmin ? "/admin/dashboard" : "/dashboard"
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
 
-  const linkClass = (href: string) =>
-    `transition-colors duration-200 ${
-      isActive(href) ? "text-white" : "text-white/55 hover:text-white"
-    }`
+  // The menu never stays open across a page change.
+  useEffect(() => setOpen(false), [pathname])
+
+  const solid = !overHero || scrolled || open
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/")
 
   return (
-    <nav
-      className="sticky top-0 z-50"
+    <header
+      className={`${overHero ? "fixed" : "sticky"} inset-x-0 top-0 z-50 transition-colors duration-300`}
       style={{
-        background: "rgba(5,9,26,0.88)",
-        borderBottom: "1px solid rgba(255,255,255,0.07)",
-        backdropFilter: "blur(18px)",
-        WebkitBackdropFilter: "blur(18px)",
+        background: solid ? "rgba(7,11,28,0.96)" : "transparent",
+        borderBottom: `1px solid ${solid ? "var(--line)" : "transparent"}`,
+        paddingTop: "env(safe-area-inset-top)",
       }}
-      onMouseLeave={() => setOpenMenu(null)}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
-        {/* Logo */}
-        <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-xl shadow-lg"
-            style={{ background: "linear-gradient(135deg,#C8102E,#0F2557)" }}
-          >
-            <Globe2 className="h-5 w-5 text-white" />
-          </div>
-          <div className="leading-none">
-            <p className="text-sm font-bold text-white">EA Trade Link</p>
-            <p className="text-[10px]" style={{ color: "rgba(255,255,255,0.35)" }}>
-              Study Abroad &amp; China Business
-            </p>
-          </div>
+      <div className="site-wrap flex h-[60px] items-center justify-between gap-4">
+        <Link href="/" aria-label="EA Trade Link home">
+          <Wordmark />
         </Link>
 
-        {/* Desktop links */}
-        <div className="hidden items-center gap-7 text-sm font-medium lg:flex">
-          <Link href="/universities" className={linkClass("/universities")}>
-            Universities
-          </Link>
-
-          {/* Programmes dropdown */}
-          <div className="relative" onMouseEnter={() => setOpenMenu("programs")}>
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
+          {LINKS.map((l) => (
             <Link
-              href="/programs"
-              className={`flex items-center gap-1 ${linkClass("/programs")}`}
+              key={l.href}
+              href={l.href}
+              aria-current={isActive(l.href) ? "page" : undefined}
+              className="text-[14px] font-medium transition-colors hover:text-[color:var(--ink)]"
+              style={{ color: isActive(l.href) ? "var(--ink)" : "var(--dim)" }}
             >
-              Programmes
-              <ChevronDown className="h-3.5 w-3.5" />
+              {l.label}
             </Link>
-            {openMenu === "programs" && (
-              <div
-                className="absolute left-1/2 top-full w-64 -translate-x-1/2 pt-3"
-                onMouseLeave={() => setOpenMenu(null)}
-              >
-                <div
-                  className="overflow-hidden rounded-xl p-1.5 shadow-2xl"
-                  style={{
-                    background: "rgba(10,16,38,0.98)",
-                    border: "1px solid rgba(255,255,255,0.1)",
-                    backdropFilter: "blur(18px)",
-                  }}
-                >
-                  {STUDY_LEVELS.map((l) => {
-                    const Icon = l.icon
-                    return (
-                      <Link
-                        key={l.slug}
-                        href={`/programs/${l.slug}`}
-                        onClick={() => setOpenMenu(null)}
-                        className="flex items-start gap-2.5 rounded-lg px-3 py-2.5 transition-colors hover:bg-white/[0.07]"
-                      >
-                        <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#D4AF37" }} />
-                        <span>
-                          <span className="block text-[13px] font-semibold text-white/90">{l.label}</span>
-                          <span className="block text-[11px]" style={{ color: "rgba(255,255,255,0.4)" }}>
-                            {l.duration}
-                          </span>
-                        </span>
-                      </Link>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+          ))}
+        </nav>
 
-          <Link href="/scholarships" className={linkClass("/scholarships")}>
-            Scholarships
-          </Link>
-
-          {/* Business dropdown */}
-          <div className="relative" onMouseEnter={() => setOpenMenu("business")}>
-            <Link
-              href="/business"
-              className={`flex items-center gap-1 ${linkClass("/business")}`}
-            >
-              Business
-              <ChevronDown className="h-3.5 w-3.5" />
-            </Link>
-            {openMenu === "business" && (
-              <div
-                className="absolute left-1/2 top-full w-72 -translate-x-1/2 pt-3"
-                onMouseLeave={() => setOpenMenu(null)}
-              >
-                <div
-                  className="overflow-hidden rounded-xl p-1.5 shadow-2xl"
-                  style={{
-                    background: "rgba(10,16,38,0.98)",
-                    border: "1px solid rgba(255,255,255,0.1)",
-                    backdropFilter: "blur(18px)",
-                  }}
-                >
-                  {BUSINESS_LINKS.map((b) => (
-                    <Link
-                      key={b.href}
-                      href={b.href}
-                      onClick={() => setOpenMenu(null)}
-                      className="block rounded-lg px-3 py-2.5 transition-colors hover:bg-white/[0.07]"
-                    >
-                      <span className="block text-[13px] font-semibold text-white/90">{b.label}</span>
-                      <span className="block text-[11px]" style={{ color: "rgba(255,255,255,0.4)" }}>
-                        {b.desc}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Auth */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {isLoggedIn ? (
-            <Button
-              size="sm"
-              asChild
-              className="gap-1.5 font-semibold"
-              style={{ background: "#D4AF37", color: "#05091a" }}
-            >
-              <Link href={dashHref}>
-                <LayoutDashboard className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Dashboard</span>
-              </Link>
-            </Button>
+            <Link href={dashHref} className="site-btn !min-h-[38px] !px-4 !text-[13px]">
+              Dashboard
+            </Link>
           ) : (
             <>
-              <Button
-                variant="ghost"
-                size="sm"
-                asChild
-                className="hidden text-white/60 hover:bg-white/10 hover:text-white sm:inline-flex"
+              <Link
+                href="/login"
+                className="hidden px-3 text-[14px] font-medium transition-colors hover:text-[color:var(--ink)] sm:block"
+                style={{ color: "var(--dim)" }}
               >
-                <Link href="/login">Sign in</Link>
-              </Button>
-              <Button
-                size="sm"
-                asChild
-                className="font-semibold"
-                style={{ background: "#D4AF37", color: "#05091a" }}
-              >
-                <Link href="/register">Get Started</Link>
-              </Button>
+                Sign in
+              </Link>
+              <Link href="/apply-to-china" className="site-btn !min-h-[38px] !px-4 !text-[13px]">
+                Apply
+              </Link>
             </>
           )}
           <button
             type="button"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            className="-mr-2 flex h-11 w-11 items-center justify-center lg:hidden"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile panel */}
-      {mobileOpen && (
-        <div
-          className="lg:hidden"
-          style={{ borderTop: "1px solid rgba(255,255,255,0.07)", background: "rgba(5,9,26,0.98)" }}
-        >
-          <div className="mx-auto max-w-7xl px-5 py-4 sm:px-6">
-            <Link
-              href="/universities"
-              onClick={() => setMobileOpen(false)}
-              className="block py-2.5 text-sm font-semibold text-white/85"
-            >
-              Universities
-            </Link>
-
-            <p className="pt-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "rgba(255,255,255,0.3)" }}>
-              Programmes
-            </p>
-            {STUDY_LEVELS.map((l) => (
+      {/* Phone menu: a slim card under the bar */}
+      {open && (
+        <div className="site-wrap pb-4 lg:hidden">
+          <nav className="site-panel overflow-hidden" aria-label="Menu">
+            {LINKS.map((l) => (
               <Link
-                key={l.slug}
-                href={`/programs/${l.slug}`}
-                onClick={() => setMobileOpen(false)}
-                className="block py-2 pl-3 text-sm text-white/65"
+                key={l.href}
+                href={l.href}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className="site-rule flex min-h-[50px] items-center justify-between px-4 text-[15px] font-medium first:border-t-0"
+                style={{ color: isActive(l.href) ? "var(--gold)" : "var(--ink)" }}
               >
                 {l.label}
               </Link>
             ))}
-
-            <Link
-              href="/scholarships"
-              onClick={() => setMobileOpen(false)}
-              className="block py-2.5 pt-3 text-sm font-semibold text-white/85"
-            >
-              Scholarships
-            </Link>
-
-            <p className="pt-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "rgba(255,255,255,0.3)" }}>
-              Business services
-            </p>
-            {BUSINESS_LINKS.map((b) => (
-              <Link
-                key={b.href}
-                href={b.href}
-                onClick={() => setMobileOpen(false)}
-                className="block py-2 pl-3 text-sm text-white/65"
-              >
-                {b.label}
-              </Link>
-            ))}
-
             {!isLoggedIn && (
               <Link
                 href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="block py-2.5 text-sm font-semibold sm:hidden"
-                style={{ color: "#D4AF37" }}
+                className="site-rule flex min-h-[50px] items-center px-4 text-[15px] font-medium sm:hidden"
+                style={{ color: "var(--dim)" }}
               >
                 Sign in
               </Link>
             )}
-          </div>
+          </nav>
         </div>
       )}
-    </nav>
+    </header>
   )
 }

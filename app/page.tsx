@@ -1,34 +1,192 @@
-import { auth } from "@/lib/auth"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 import { db } from "@/lib/db"
-import { LandingContent } from "@/components/landing/landing-content"
+import { PublicShell } from "@/components/public/public-shell"
+import { Hero, type HeroSlide } from "@/components/public/hero"
+import { Reveal } from "@/components/public/reveal"
+import { LevelList } from "@/components/public/level-tiles"
+import { ProgramCard } from "@/components/public/program-card"
+import { UniversityCard } from "@/components/public/university-card"
+import { ListingCard } from "@/components/public/listing-card"
+import { fetchPrograms, countByLevel, STUDY_TYPE } from "@/lib/program-query"
+import { BUSINESS_SERVICES } from "@/lib/business-services"
+
+export const dynamic = "force-dynamic"
+
+const EVENT_TYPES = ["CANTON_FAIR", "TRADE_EXHIBITION", "CONFERENCE"]
+
+function SectionHead({ title, href, link }: { title: string; href?: string; link?: string }) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <h2 className="site-h2">
+        {title}
+        <span className="site-dot">.</span>
+      </h2>
+      {href && link && (
+        <Link href={href} className="site-link shrink-0">
+          {link}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      )}
+    </div>
+  )
+}
 
 export default async function HomePage() {
-  const session = await auth()
-  let userName: string | undefined
-  if (session?.user?.id) {
-    const u = await db.user.findUnique({ where: { id: session.user.id }, select: { name: true } })
-    userName = u?.name ?? undefined
-  }
+  const [levelCounts, { programs }, universities, typeCounts, jobs] = await Promise.all([
+    countByLevel(),
+    fetchPrograms({}),
+    db.university.findMany({
+      where: { isActive: true },
+      orderBy: [{ isFeatured: "desc" }, { ranking: "asc" }, { name: "asc" }],
+      take: 3,
+      include: { _count: { select: { opportunities: { where: { isActive: true, type: STUDY_TYPE } } } } },
+    }),
+    db.opportunity.groupBy({ by: ["type"], where: { isActive: true }, _count: true }),
+    db.opportunity.findMany({
+      where: { isActive: true, type: "JOB" },
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      take: 3,
+    }),
+  ])
 
-  const opportunities = await db.opportunity.findMany({
-    where: { isActive: true },
-    orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-  })
+  const byType = Object.fromEntries(typeCounts.map((c) => [c.type, c._count])) as Record<string, number>
+  const eventCount = EVENT_TYPES.reduce((n, t) => n + (byType[t] ?? 0), 0)
 
-  const counts = await db.opportunity.groupBy({
-    by: ["type"],
-    where: { isActive: true },
-    _count: true,
-  })
-  const byType = Object.fromEntries(counts.map((c) => [c.type, c._count]))
-  const eventCount = (byType.CANTON_FAIR ?? 0) + (byType.TRADE_EXHIBITION ?? 0) + (byType.CONFERENCE ?? 0)
+  // Each side of the business gets the whole screen in turn. A slide only
+  // shows while there is something real behind it.
+  const slides: HeroSlide[] = [
+    {
+      title: "Study abroad",
+      accent: "on a scholarship",
+      line: "Universities in China and Malaysia. Pick a programme and we handle the application.",
+      href: "/programs",
+      link: "See programmes",
+      image: "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=2000&auto=format&fit=crop&q=80",
+    },
+    {
+      title: "Do business",
+      accent: "with China",
+      line: "Business visa, factory visits and product sourcing, arranged for you from Tanzania.",
+      href: "/business",
+      link: "Business services",
+      image: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=2000&auto=format&fit=crop&q=80",
+    },
+    ...(eventCount > 0
+      ? [
+          {
+            title: "Canton Fair",
+            accent: "and trade events",
+            line: "Registration, interpreter and hotel for the fairs that matter to your business.",
+            href: "/business/events",
+            link: "See events",
+            image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=2000&auto=format&fit=crop&q=80",
+          },
+        ]
+      : []),
+    ...(jobs.length > 0
+      ? [
+          {
+            title: "Work",
+            accent: "in China",
+            line: "Jobs and internships open to East Africans.",
+            href: "/jobs",
+            link: "See open jobs",
+            image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=2000&auto=format&fit=crop&q=80",
+          },
+        ]
+      : []),
+  ]
 
-  const statValues: Record<string, number> = {
-    SCHOLARSHIP:   byType.SCHOLARSHIP ?? 0,
-    JOB:           byType.JOB ?? 0,
-    EVENTS:        eventCount,
-    FACTORY_VISIT: byType.FACTORY_VISIT ?? 0,
-  }
+  return (
+    <PublicShell overHero>
+      <Hero slides={slides} />
 
-  return <LandingContent opportunities={opportunities} statValues={statValues} userName={userName} />
+      {/* Study: level first, because that is the first thing a student knows */}
+      <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
+        <SectionHead title="Choose your level" />
+        <LevelList counts={levelCounts} />
+        <div className="site-rule" />
+      </Reveal>
+
+      {programs.length > 0 && (
+        <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
+          <SectionHead title="Open now" href="/programs" link="All programmes" />
+          <div className="site-rail">
+            {programs.slice(0, 6).map((p) => (
+              <ProgramCard key={p.id} opp={p} />
+            ))}
+          </div>
+        </Reveal>
+      )}
+
+      {universities.length > 0 && (
+        <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
+          <SectionHead title="Universities" href="/universities" link="All universities" />
+          <div className="site-rail">
+            {universities.map((u) => (
+              <UniversityCard key={u.id} uni={u} programCount={u._count.opportunities} />
+            ))}
+          </div>
+        </Reveal>
+      )}
+
+      {/* Business: a numbered list, one line each */}
+      <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
+        <SectionHead title="For business" href="/business" link="All services" />
+        <ol>
+          {BUSINESS_SERVICES.map((s, i) => {
+            const open = s.types.reduce((n, t) => n + (byType[t] ?? 0), 0)
+            return (
+              <li key={s.slug} className="site-rule">
+                <Link href={`/business/${s.slug}`} className="group flex min-h-[76px] items-center gap-4 py-3.5 sm:gap-6">
+                  <span className="site-faint w-7 shrink-0 text-[13px] tabular-nums">0{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[18px] font-semibold transition-colors group-hover:text-[color:var(--gold)]">
+                      {s.label}
+                    </span>
+                    <span className="site-dim mt-0.5 line-clamp-1 block text-[13.5px]">{s.blurb}</span>
+                  </span>
+                  <span className="site-dim flex shrink-0 items-center gap-2.5 text-[13.5px]">
+                    <span className="hidden sm:inline">{open > 0 ? `${open} open` : "On request"}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ol>
+        <div className="site-rule" />
+      </Reveal>
+
+      {jobs.length > 0 && (
+        <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
+          <SectionHead title="Jobs in China" href="/jobs" link="All jobs" />
+          <div className="site-rail">
+            {jobs.map((j) => (
+              <ListingCard key={j.id} opp={j} />
+            ))}
+          </div>
+        </Reveal>
+      )}
+
+      {/* One closing ask, for the student who found nothing that fits */}
+      <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
+        <div className="site-panel flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-10">
+          <div>
+            <h2 className="site-h2">
+              Not sure what fits<span className="site-dot">?</span>
+            </h2>
+            <p className="site-dim mt-2 max-w-md text-[15px] leading-relaxed">
+              Tell us what you want to study. We match you to a school and a scholarship.
+            </p>
+          </div>
+          <Link href="/apply-to-china" className="site-btn shrink-0 self-start sm:self-auto">
+            Start an application
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </Reveal>
+    </PublicShell>
+  )
 }

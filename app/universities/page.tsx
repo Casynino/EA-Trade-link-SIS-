@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Building2, ArrowRight } from "lucide-react"
-import { PublicShell, PublicPageHeader } from "@/components/public/public-shell"
+import { ArrowRight } from "lucide-react"
+import { PublicShell, PublicPageHeader, PublicEmpty } from "@/components/public/public-shell"
 import { UniversityCard } from "@/components/public/university-card"
 import { UniversitySearch } from "@/components/public/university-search"
 import { db } from "@/lib/db"
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
   title: "Partner Universities",
   description:
-    "Every university EA Trade Link places students in, in China and Malaysia — see the city, the ranking and all the programmes each school offers.",
+    "Every university EA Trade Link places students in, in China and Malaysia. See the city, the ranking and all the programmes each school offers.",
 }
 
 export default async function UniversitiesPage({
@@ -25,9 +25,7 @@ export default async function UniversitiesPage({
     where: { isActive: true },
     orderBy: [{ isFeatured: "desc" }, { ranking: "asc" }, { name: "asc" }],
     include: {
-      _count: {
-        select: { opportunities: { where: { isActive: true, type: STUDY_TYPE } } },
-      },
+      _count: { select: { opportunities: { where: { isActive: true, type: STUDY_TYPE } } } },
     },
   })
 
@@ -54,78 +52,72 @@ export default async function UniversitiesPage({
   return (
     <PublicShell>
       <PublicPageHeader
-        eyebrow="Study abroad"
-        title="Partner universities"
-        description="These are the schools we place students in. Open any one to read about it and see every programme it offers."
+        title="Universities"
+        description="The schools we place students in. Open one to see every programme it offers."
       />
 
-      <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-6">
-        {countries.length > 1 && (
-          <div className="mb-4 flex flex-wrap gap-2">
-            {["", ...countries].map((c) => (
+      {countries.length > 1 && (
+        <div className="site-wrap">
+          <nav className="site-tabs" aria-label="Country">
+            <Link href="/universities" className="site-tab" aria-current={!country ? "page" : undefined}>
+              All
+            </Link>
+            {countries.map((c) => (
               <Link
-                key={c || "all"}
-                href={c ? `/universities?country=${encodeURIComponent(c)}` : "/universities"}
-                className="rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors"
-                style={
-                  country === c
-                    ? { background: "#D4AF37", color: "#05091a" }
-                    : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.6)", border: "1px solid rgba(255,255,255,0.1)" }
-                }
+                key={c}
+                href={`/universities?country=${encodeURIComponent(c)}`}
+                className="site-tab"
+                aria-current={country === c ? "page" : undefined}
               >
-                {c || "All countries"}
+                {c}
               </Link>
             ))}
-          </div>
-        )}
+          </nav>
+        </div>
+      )}
 
+      <section className="site-wrap pt-6">
         {universities.length > 0 && <UniversitySearch cities={cities} />}
 
-        <p className="mb-5 mt-5 text-[13px]" style={{ color: "rgba(255,255,255,0.45)" }}>
-          Showing <span className="font-semibold text-white/75">{filtered.length}</span>
-          {filtered.length !== universities.length ? ` of ${universities.length}` : ""}{" "}
-          {universities.length === 1 ? "university" : "universities"}
-        </p>
-
         {filtered.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((u) => (
-              <UniversityCard key={u.id} uni={u} programCount={u._count.opportunities} />
-            ))}
-          </div>
-        ) : (
-          <div
-            className="rounded-2xl p-10 text-center"
-            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.09)" }}
-          >
-            <Building2 className="mx-auto h-8 w-8" style={{ color: "rgba(255,255,255,0.3)" }} />
-            <h2 className="mt-4 text-lg font-bold text-white">
-              {universities.length === 0 ? "No universities listed yet" : "No university matches that search"}
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>
-              {universities.length === 0
-                ? "Start an application and we will match you to a suitable university."
-                : "Try a different name or city."}
+          <>
+            <p className="site-faint mb-5 mt-6 text-[13.5px]">
+              {filtered.length}
+              {filtered.length !== universities.length ? ` of ${universities.length}` : ""}{" "}
+              {universities.length === 1 ? "university" : "universities"}
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              {universities.length > 0 && (
-                <Link
-                  href="/universities"
-                  className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white/70 transition-colors hover:text-white"
-                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}
-                >
+            <div className="site-grid">
+              {filtered.map((u) => (
+                <UniversityCard key={u.id} uni={u} programCount={u._count.opportunities} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="mt-6">
+            <PublicEmpty
+              title={universities.length === 0 ? "Schools are being added" : "No university matches"}
+              text={
+                universities.length === 0
+                  ? "You can still browse the programmes, or tell us what you want to study and we match you to a school."
+                  : "Try another name or city."
+              }
+            >
+              {universities.length === 0 ? (
+                <>
+                  <Link href="/programs" className="site-btn-line">
+                    See programmes
+                  </Link>
+                  <Link href="/apply-to-china" className="site-btn">
+                    Start an application
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </>
+              ) : (
+                <Link href="/universities" className="site-btn-line">
                   Clear search
                 </Link>
               )}
-              <Link
-                href="/apply-to-china"
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-transform hover:scale-[1.02]"
-                style={{ background: "#D4AF37", color: "#05091a" }}
-              >
-                Start an application
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+            </PublicEmpty>
           </div>
         )}
       </section>
