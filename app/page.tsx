@@ -68,7 +68,6 @@ export default async function HomePage() {
       line: "Universities in China and Malaysia. Pick a programme and we handle the application.",
       href: "/programs",
       link: "See programmes",
-      image: "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=2000&auto=format&fit=crop&q=80",
     },
     {
       title: "Do business",
@@ -76,7 +75,6 @@ export default async function HomePage() {
       line: "Business visa, factory visits and product sourcing, arranged for you from Tanzania.",
       href: "/business",
       link: "Business services",
-      image: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=2000&auto=format&fit=crop&q=80",
     },
     ...(eventCount > 0
       ? [
@@ -86,7 +84,6 @@ export default async function HomePage() {
             line: "Registration, interpreter and hotel for the fairs that matter to your business.",
             href: "/business/events",
             link: "See events",
-            image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=2000&auto=format&fit=crop&q=80",
           },
         ]
       : []),
@@ -98,7 +95,6 @@ export default async function HomePage() {
             line: "Jobs and internships open to East Africans.",
             href: "/jobs",
             link: "See open jobs",
-            image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=2000&auto=format&fit=crop&q=80",
           },
         ]
       : []),

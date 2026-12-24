@@ -82,7 +82,7 @@ export function PublicNav({ overHero = false }: { overHero?: boolean }) {
 
         <div className="flex items-center gap-1.5">
           {isLoggedIn ? (
-            <Link href={dashHref} className="site-btn !min-h-[38px] !px-4 !text-[13px]">
+            <Link href={dashHref} className="site-link mx-2 !text-[14px]">
               Dashboard
             </Link>
           ) : (
@@ -94,7 +94,7 @@ export function PublicNav({ overHero = false }: { overHero?: boolean }) {
               >
                 Sign in
               </Link>
-              <Link href="/apply-to-china" className="site-btn !min-h-[38px] !px-4 !text-[13px]">
+              <Link href="/apply-to-china" className="site-link mx-2 !text-[14px]">
                 Apply
               </Link>
             </>

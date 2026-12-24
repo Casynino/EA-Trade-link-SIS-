@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { Sidebar } from "@/components/layout/sidebar"
 import { Header } from "@/components/layout/header"
 import { MobileNav } from "@/components/layout/mobile-nav"
-import { StarfieldBg } from "@/components/ui/starfield-bg"
+import { archivo } from "@/lib/site-fonts"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
@@ -30,15 +30,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: "#05091a" }}>
-      <StarfieldBg opacity={0.55} />
-      <div className="hidden md:flex">
+    <div className={`app-shell ${archivo.variable} isolate flex h-[100dvh] overflow-hidden`}>
+      <div className="app-sky" aria-hidden="true" />
+      <div className="hidden lg:flex">
         <Sidebar accountType={accountType} userName={user.name ?? "User"} userRole={user.role} />
       </div>
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Header userName={user.name ?? ""} userImage={user.image ?? ""} />
-        <main className="flex-1 overflow-y-auto ea-app-bg">
-          <div className="ea-animate-in pb-16 md:pb-0">
+        <main className="flex-1 overflow-y-auto">
+          <div className="ea-animate-in pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
             {children}
           </div>
         </main>

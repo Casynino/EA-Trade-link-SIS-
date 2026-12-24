@@ -16,16 +16,27 @@ import { useRouter } from "next/navigation"
 
 // Page title map — derived from current path
 const PAGE_TITLES: Record<string, string> = {
-  "/dashboard":                  "Dashboard",
+  "/dashboard":                  "Home",
+  "/messages":                   "Messages",
+  "/scholarships":               "Programmes",
+  "/factory-visits":             "Factory Visits",
+  "/sourcing":                   "Product Sourcing",
+  "/visa":                       "Business Visa",
+  "/admin/messages":             "Messages",
+  "/admin/scholarships":         "Programmes",
+  "/admin/scholarships/new":     "Add a Programme",
+  "/admin/universities":         "Universities",
+  "/admin/study-applications":   "Study Applications",
+  "/admin/visa-applications":    "Visa Applications",
   "/dashboard/applications":     "My Applications",
   "/exchange":                   "Money Exchange",
   "/profile":                    "Profile",
-  "/admin/dashboard":            "Admin Dashboard",
+  "/admin/dashboard":            "Home",
   "/admin/applications":         "Applications",
   "/admin/opportunities":        "Opportunities",
   "/admin/opportunities/new":    "New Opportunity",
   "/admin/users":                "Users",
-  "/admin/exchange":             "Exchange Requests",
+  "/admin/exchange":             "Money Exchange",
   "/admin/analytics":            "Analytics",
 }
 
@@ -49,13 +60,13 @@ export function Header({ userName, userImage }: { userName: string; userImage: s
   const displayImage = userImage || session?.user?.image || ""
 
   return (
-    <header className="sticky top-0 z-40 h-14 flex items-center justify-between gap-4 px-6" style={{ background: "rgba(5,9,26,0.85)", borderBottom: "1px solid rgba(255,255,255,0.06)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] lg:px-8" style={{ background: "rgba(7,11,28,0.62)", borderBottom: "1px solid rgba(243,241,234,0.06)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" }}>
       {/* Left: back button (mobile) + page title */}
       <div className="flex items-center gap-2 min-w-0">
         {showBack && (
           <button
             onClick={() => router.back()}
-            className="md:hidden flex items-center justify-center h-8 w-8 rounded-lg shrink-0 transition-colors hover:bg-white/10"
+            className="lg:hidden flex items-center justify-center h-9 w-9 rounded-lg shrink-0 transition-colors hover:bg-white/10"
             style={{ color: "rgba(255,255,255,0.6)" }}
             aria-label="Go back"
           >
@@ -63,10 +74,7 @@ export function Header({ userName, userImage }: { userName: string; userImage: s
           </button>
         )}
         <div>
-          <h1 className="text-[14px] font-bold text-foreground tracking-tight leading-none">{title}</h1>
-          <p className="text-[11px] text-muted-foreground mt-0.5 hidden sm:block">
-            EA Trade Link · China–Tanzania Platform
-          </p>
+          <h1 className="truncate text-[15px] font-bold leading-none tracking-tight text-foreground">{title}</h1>
         </div>
       </div>
 
