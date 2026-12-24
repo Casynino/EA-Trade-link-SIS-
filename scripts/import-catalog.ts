@@ -262,6 +262,12 @@ async function main() {
   const takenSlugs = new Set(
     (await db.university.findMany({ where: { NOT: { id: { startsWith: PREFIX } } }, select: { slug: true } })).map((u) => u.slug)
   )
+  // The source's recorded school live streams, used when a school has no promo video.
+  const liveVideo = new Map<string, { video: string; poster: string | null }>()
+  for (const v of fs.existsSync(path.join(DIR, "videos.json")) ? readJson("videos.json") : []) {
+    const video = cleanUrl(v.video_path)
+    if (video && v.school) liveVideo.set(String(v.school).trim().toLowerCase(), { video, poster: cleanUrl(v.video_img) ?? cleanUrl(v.img_path) })
+  }
   const universityIdByName = new Map<string, string>()
   const schoolRows = schools
     .filter((s) => s.en_name && s.city)
@@ -289,6 +295,9 @@ async function main() {
         about: about || null,
         logoUrl: cleanUrl(s.logo),
         coverUrl: cleanUrl(albums[0]),
+        videoUrl: cleanUrl(d?.video?.[0]?.video) ?? liveVideo.get(String(s.en_name).trim().toLowerCase())?.video ?? null,
+        videoPosterUrl: cleanUrl(d?.video?.[0]?.img) ?? liveVideo.get(String(s.en_name).trim().toLowerCase())?.poster ?? null,
+        gallery: JSON.stringify(albums.map(cleanUrl).filter(Boolean).slice(0, 12)),
         foundedYear: d ? int(d.built_at) : null,
         ranking: d ? int(d.shanghai_ranks) : null,
         studentCount: d ? int(d.student_amount) : null,

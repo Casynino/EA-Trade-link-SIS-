@@ -33,7 +33,7 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
 }
 
 export default async function HomePage() {
-  const [levelCounts, { programs }, universities, typeCounts, jobs] = await Promise.all([
+  const [levelCounts, { programs }, universities, typeCounts, jobs, campusVideos] = await Promise.all([
     countByLevel(),
     fetchPrograms({ take: 6 }),
     db.university.findMany({
@@ -47,6 +47,12 @@ export default async function HomePage() {
       where: { isActive: true, type: "JOB" },
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
       take: 3,
+    }),
+    db.university.findMany({
+      where: { isActive: true, videoUrl: { not: null }, videoPosterUrl: { not: null } },
+      orderBy: [{ isFeatured: "desc" }, { opportunities: { _count: "desc" } }, { name: "asc" }],
+      take: 6,
+      select: { id: true, slug: true, name: true, city: true, country: true, videoPosterUrl: true },
     }),
   ])
 
@@ -126,6 +132,33 @@ export default async function HomePage() {
           <div className="site-rail">
             {universities.map((u) => (
               <UniversityCard key={u.id} uni={u} programCount={u._count.opportunities} />
+            ))}
+          </div>
+        </Reveal>
+      )}
+
+      {campusVideos.length > 0 && (
+        <Reveal as="section" className="site-wrap pt-14 sm:pt-20">
+          <SectionHead title="See the campus" href="/universities" link="All universities" />
+          <div className="site-rail">
+            {campusVideos.map((u) => (
+              <Link key={u.id} href={`/universities/${u.slug}#video`} className="group block">
+                <div className="site-photo aspect-video">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u.videoPosterUrl ?? ""} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <span
+                    className="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-full"
+                    style={{ background: "var(--gold)", color: "#070b1c" }}
+                    aria-hidden
+                  >
+                    <svg viewBox="0 0 24 24" className="ml-0.5 h-3.5 w-3.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                  </span>
+                </div>
+                <h3 className="mt-3.5 line-clamp-1 text-[16px] font-semibold leading-snug">{u.name}</h3>
+                <p className="site-dim mt-1 text-[13.5px]">
+                  {u.city}, {u.country} · Video
+                </p>
+              </Link>
             ))}
           </div>
         </Reveal>

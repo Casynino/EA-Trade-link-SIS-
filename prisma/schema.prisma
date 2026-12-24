@@ -170,6 +170,11 @@ model University {
   about        String?
   logoUrl      String?
   coverUrl     String?
+  // A promo video and a photo album for the school page. `gallery` is a JSON
+  // array of image URLs.
+  videoUrl       String?
+  videoPosterUrl String?
+  gallery        String   @default("[]")
   website      String?
   foundedYear  Int?
   ranking      Int?     // national ranking, lower = better

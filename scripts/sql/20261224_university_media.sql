@@ -1,4 +1,4 @@
--- NOT APPLIED YET. Adds a place to keep each school's video and photo album.
+-- APPLIED to the live database on 2026-12-24. Adds a place to keep each school's video and photo album.
 -- Additive only: three new columns on "universities", nothing existing changes.
 -- Apply with:
 --   npx prisma db execute --file scripts/sql/20261224_university_media.sql --schema prisma/schema.prisma

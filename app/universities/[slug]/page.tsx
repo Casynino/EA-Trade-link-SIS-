@@ -74,6 +74,13 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
   lead = lead.trim()
   const paragraphs = about.slice(lead.length).trim().split(/\n{2,}/).map((x) => x.trim()).filter(Boolean)
   const bigCover = uni.coverUrl && isOurs(uni.coverUrl) ? uni.coverUrl : null
+  let gallery: string[] = []
+  try {
+    const parsed = JSON.parse(uni.gallery || "[]")
+    if (Array.isArray(parsed)) gallery = parsed.filter((u): u is string => typeof u === "string" && u !== uni.coverUrl)
+  } catch {
+    gallery = []
+  }
   const sidePhoto = uni.coverUrl && !bigCover ? uni.coverUrl : null
 
   const logo = uni.logoUrl && (
@@ -150,6 +157,43 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
                 <img src={sidePhoto} alt="" className="h-full w-full object-cover" />
               </div>
             )}
+          </div>
+        </section>
+      )}
+
+      {uni.videoUrl && (
+        <section id="video" className="site-wrap scroll-mt-24 pt-12">
+          <h2 className="site-h2 mb-5">
+            See the campus<span className="site-dot">.</span>
+          </h2>
+          <div className="site-photo aspect-video max-w-3xl">
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={uni.videoPosterUrl ?? undefined}
+              className="h-full w-full bg-black object-contain"
+            >
+              <source src={uni.videoUrl} />
+            </video>
+          </div>
+        </section>
+      )}
+
+      {gallery.length > 0 && (
+        <section className="site-wrap pt-10">
+          {!uni.videoUrl && (
+            <h2 className="site-h2 mb-5">
+              See the campus<span className="site-dot">.</span>
+            </h2>
+          )}
+          <div className="site-rail" style={{ gridAutoColumns: "min(78%, 340px)" }}>
+            {gallery.slice(0, 6).map((src) => (
+              <div key={src} className="site-photo aspect-[4/3]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+              </div>
+            ))}
           </div>
         </section>
       )}
