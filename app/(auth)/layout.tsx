@@ -1,18 +1,21 @@
 import type { Viewport } from "next"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
-import { Film } from "@/components/public/film"
+import { GateScene } from "@/components/public/gate-scene"
 import { Wordmark } from "@/components/public/public-nav"
 import { archivo, instrument } from "@/lib/site-fonts"
 
 export const viewport: Viewport = { themeColor: "#070b1c" }
 
-/** The one gate for everyone, students, businesses and staff: our film fills the page and the form stands on it. */
+/**
+ * The one gate for everyone, students, businesses and staff: the same live city as the home banner fills the page
+ * and the form stands on it (Nino, 2026-12-24: not one building, the whole city like the landing page).
+ */
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`site ${archivo.variable} ${instrument.variable} relative isolate min-h-dvh`}>
-      <Film className="gate-film" />
+      <GateScene />
       <div className="gate-shade pointer-events-none fixed inset-x-0 top-0 -z-[1] h-[52svh] bg-gradient-to-b from-[#060a1a]/70 via-[#060a1a]/25 to-transparent" aria-hidden />
 
       <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">

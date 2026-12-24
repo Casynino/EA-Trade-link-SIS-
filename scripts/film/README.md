@@ -48,3 +48,7 @@ Keep in mind when changing the set:
 
 The flights are in `city-studio.js`. The picture shown when the site's link is shared, `public/share.jpg` (1200x630),
 is the `share` shot (`--w 2400 --h 1260 --still 0`) with the name and the banner's words set over it.
+
+Since 2026-12-24 the sign-in page draws the live city too (`components/public/gate-scene.tsx`), so the site itself
+plays no film any more: the place films of `render.mjs` are only for promo work, and `public/film` keeps one
+picture (`study-l.webp`, the strip in the WhatsApp card).
