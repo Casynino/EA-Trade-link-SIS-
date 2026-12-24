@@ -4,7 +4,7 @@ import { Suspense, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { Briefcase, Eye, EyeOff, GraduationCap, Loader2, X } from "lucide-react"
+import { ArrowRight, Briefcase, Eye, EyeOff, GraduationCap, Loader2, X } from "lucide-react"
 import { registerUser } from "@/actions/auth"
 import { gateButton, gateCard, gateField, gateLabel, safePath } from "@/components/auth/gate"
 
@@ -62,24 +62,24 @@ function RegisterForm() {
 
   return (
     <div className={gateCard}>
-      <div className="mb-3 flex items-center justify-between">
-        <h1 className="text-[19px] font-semibold">Create account</h1>
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-[2rem] font-extrabold leading-none tracking-[-0.04em]">Create account</h1>
         <Link href="/login" aria-label="Close" className="-mr-2 grid h-10 w-10 place-items-center rounded-full text-white/55 hover:text-white">
           <X className="h-4 w-4" />
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <fieldset>
           <legend className={gateLabel}>I am a</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="mt-1 flex gap-7">
             {KINDS.map((k) => {
               const on = kind === k.value
               return (
                 <button
                   key={k.value} type="button" aria-pressed={on}
                   onClick={() => { setKind(k.value); setError("") }}
-                  className={`flex h-12 items-center justify-center gap-2 rounded-xl border text-[15px] font-medium transition-colors ${on ? "border-[#d4af37] bg-[#d4af37]/10 text-[#f3f1ea]" : "border-white/15 text-white/70 hover:border-white/35"}`}
+                  className={`flex h-10 items-center gap-2 border-b text-[16px] font-medium transition-colors ${on ? "border-[#d4af37] text-[#f3f1ea]" : "border-transparent text-white/55 hover:text-white/85"}`}
                 >
                   <k.icon className="h-4 w-4" style={{ color: on ? "#d4af37" : undefined }} aria-hidden />
                   {k.label}
@@ -115,11 +115,11 @@ function RegisterForm() {
 
         {error && <p role="alert" className="rounded-xl border border-red-400/30 px-3.5 py-2.5 text-[14px] text-red-300">{error}</p>}
         <button type="submit" disabled={loading} className={gateButton}>
-          {loading ? <><Loader2 className="h-4 w-4 animate-spin" />Creating…</> : "Create account"}
+          {loading ? <><Loader2 className="h-4 w-4 animate-spin" />Creating…</> : <>Create account<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></>}
         </button>
       </form>
 
-      <p className="mt-5 text-center text-[14px] text-[rgba(243,241,234,0.66)]">
+      <p className="mt-7 text-[14px] text-[rgba(243,241,234,0.66)]">
         Already have an account?{" "}
         <Link href={signInHref} className="font-semibold text-[#d4af37] underline-offset-4 hover:underline">Sign in</Link>
       </p>

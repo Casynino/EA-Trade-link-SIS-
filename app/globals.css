@@ -486,6 +486,10 @@ a:hover > .site-photo img, a:focus-visible > .site-photo img { transform: scale(
 
 /* Sign-in pages: the film fills the page behind the form. */
 .gate-film { position: fixed; inset: 0; z-index: -2; }
+/* While a form is open the city behind it goes dark from the top down, so the form needs no box of its own. */
+.gate-shade { transition: height 0.5s ease, background-color 0.5s ease; }
+.site:has(.gate-form) .gate-shade { height: 100lvh; background-image: linear-gradient(to bottom, rgba(6, 10, 26, 0.93), rgba(6, 10, 26, 0.88) 58%, rgba(6, 10, 26, 0.5) 84%, rgba(6, 10, 26, 0.15)); }
+.gate-form input:-webkit-autofill { -webkit-text-fill-color: #f3f1ea; caret-color: #f3f1ea; transition: background-color 9999s ease-out; }
 
 /* The public site's background (components/public/site-sky.tsx): the evening sky, and EA's skyline at the foot. */
 .site-sky { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, #060a1c 0%, #0d1033 55%, #3b2444 100%); }

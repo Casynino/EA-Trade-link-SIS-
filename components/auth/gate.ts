@@ -1,12 +1,15 @@
-/** Shared looks of the sign-in and create-account cards that stand on the film. */
-export const gateCard =
-  "site-rise w-full max-w-[25rem] rounded-2xl border border-white/10 bg-[#0b1024] p-5 text-left sm:p-6"
-export const gateLabel = "mb-1.5 block text-[13px] font-medium text-[rgba(243,241,234,0.72)]"
+/**
+ * Shared looks of the sign-in and create-account forms. No box (Nino, 2026-12-24: the dark card looked big and
+ * heavy): the form stands straight on the city, which goes dark behind it (`.gate-form` in globals.css), with
+ * fields that are one line each and the same plain gold-lined words as the rest of the site for the button.
+ */
+export const gateCard = "gate-form site-rise w-full max-w-[21rem] text-left"
+export const gateLabel = "block text-[12.5px] font-medium tracking-[0.01em] text-[rgba(243,241,234,0.62)]"
 /* 16px text: phones do not zoom the page when the field is tapped */
 export const gateField =
-  "h-12 w-full rounded-xl border border-white/15 bg-white/[0.04] px-3.5 text-[16px] text-[#f3f1ea] outline-none transition-colors placeholder:text-white/30 focus:border-[#d4af37]"
+  "h-10 w-full rounded-none border-0 border-b border-white/25 bg-transparent px-0 text-[16px] text-[#f3f1ea] outline-none transition-colors placeholder:text-white/30 focus:border-[#d4af37]"
 export const gateButton =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d4af37] text-[15px] font-semibold text-[#070b1c] transition-opacity hover:opacity-90 disabled:opacity-45"
+  "group !mt-6 inline-flex min-h-11 items-center gap-2.5 border-b border-[#d4af37] pb-1 text-[17px] font-semibold text-[#f3f1ea] transition-opacity disabled:opacity-45"
 
 /** Only our own pages may be opened after sign-in. */
 export function safePath(path: string | null | undefined, fallback = "/dashboard") {

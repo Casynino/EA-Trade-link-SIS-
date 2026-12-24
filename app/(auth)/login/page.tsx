@@ -69,8 +69,8 @@ function LoginGate() {
   if (open) {
     return (
       <div role="dialog" aria-labelledby="signin-title" className={gateCard}>
-        <div className="mb-4 flex items-center justify-between">
-          <h1 id="signin-title" className="text-[19px] font-semibold">{staff ? "Staff sign in" : "Sign in"}</h1>
+        <div className="mb-5 flex items-center justify-between">
+          <h1 id="signin-title" className="text-[2rem] font-extrabold leading-none tracking-[-0.04em]">{staff ? "Staff sign in" : "Sign in"}</h1>
           <button type="button" aria-label="Close" onClick={() => setOpen(false)}
             className="-mr-2 grid h-10 w-10 place-items-center rounded-full text-white/55 hover:text-white">
             <X className="h-4 w-4" />
@@ -78,7 +78,7 @@ function LoginGate() {
         </div>
         {next && !staff && <p className="mb-4 text-[14px] text-[rgba(243,241,234,0.66)]">Sign in to continue.</p>}
 
-        <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <form onSubmit={onSubmit} className="space-y-5" noValidate>
           <div>
             <label htmlFor="email" className={gateLabel}>Email</label>
             <input id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" required
@@ -97,12 +97,12 @@ function LoginGate() {
           </div>
           {error && <p role="alert" className="rounded-xl border border-red-400/30 px-3.5 py-2.5 text-[14px] text-red-300">{error}</p>}
           <button type="submit" disabled={loading || !email || !password} className={gateButton}>
-            {loading ? <><Loader2 className="h-4 w-4 animate-spin" />Signing in…</> : "Sign in"}
+            {loading ? <><Loader2 className="h-4 w-4 animate-spin" />Signing in…</> : <>Sign in<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></>}
           </button>
         </form>
 
         {!staff && (
-          <p className="mt-5 text-center text-[14px] text-[rgba(243,241,234,0.66)]">
+          <p className="mt-7 text-[14px] text-[rgba(243,241,234,0.66)]">
             New here?{" "}
             <Link href={signUp} className="font-semibold text-[#d4af37] underline-offset-4 hover:underline">Create an account</Link>
           </p>
