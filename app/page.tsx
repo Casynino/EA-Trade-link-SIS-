@@ -81,7 +81,8 @@ export default async function HomePage() {
       ? [
           {
             title: "Canton Fair",
-            accent: "and trade events",
+            // short, so it sits under FAIR and is not longer than the capitals (Nino, 2026-12-24)
+            accent: "and events",
             line: "Registration, interpreter and hotel for the fairs that matter to your business.",
             href: "/business/events",
             link: "See events",

@@ -73,7 +73,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
   // capitals (within a narrow range, so it is about the same size on every slide) and the words read as one block (Nino, 2026-12-24: "on a scholarship" under ABROAD,
   // "in China" under BUSINESS). `fit` is its size against the capitals: a first guess here, then measured on the page.
   const capsLong = Math.max(...all.flatMap((s) => s.caps.map((l) => l.length)), 5.5)
-  const guess = Math.min(1, Math.max(0.8, (Math.max(...caps.map((l) => l.length)) * 0.78) / (slide.accent.length * 0.37)))
+  const guess = Math.min(0.88, Math.max(0.8, (Math.max(...caps.map((l) => l.length)) * 0.78) / (slide.accent.length * 0.37)))
   const [fit, setFit] = useState<number | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -83,7 +83,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
       const lines = [...h.querySelectorAll<HTMLElement>("[data-cap]")], gold = h.querySelector<HTMLElement>("[data-gold]")
       if (!lines.length || !gold || !gold.offsetWidth) return
       const size = parseFloat(getComputedStyle(gold).fontSize) / parseFloat(getComputedStyle(h).fontSize)
-      setFit(Math.min(1, Math.max(0.8, (size * Math.max(...lines.map((l) => l.offsetWidth))) / gold.offsetWidth)))
+      setFit(Math.min(0.88, Math.max(0.8, (size * Math.max(...lines.map((l) => l.offsetWidth))) / gold.offsetWidth)))
     }
     setFit(null)
     const id = requestAnimationFrame(measure)

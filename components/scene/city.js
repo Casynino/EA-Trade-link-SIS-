@@ -686,6 +686,23 @@ const CAMS = {
   upright: { at: [470, 200, -260], dist: 2120, az: -36, el: 8, fov: 44, shift: 0 },
 }
 
+/** For the promo videos (scripts/film/city.mjs): the same city, drawn one frame at a time from any camera. */
+export function film(canvas, w, h) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.0
+  renderer.setPixelRatio(1)
+  renderer.setSize(w, h, false)
+  const W = world(renderer), camera = new THREE.PerspectiveCamera(40, w / h, 2, 30000)
+  let last = null
+  return (t, pos, look, fov) => {
+    camera.fov = fov; camera.position.set(...pos); camera.lookAt(...look); camera.updateProjectionMatrix()
+    W.U.uPx.value = (h * 0.5) / Math.tan((fov * Math.PI) / 360)
+    W.step(t, last === null ? 0 : Math.max(0, t - last)); last = t
+    renderer.render(W.scene, camera)
+  }
+}
+
 export default function scene(canvas, opts = {}) {
   let renderer
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }) } catch { opts.onfail?.(); return { start() {}, stop() {}, destroy() {}, failed: true } }
