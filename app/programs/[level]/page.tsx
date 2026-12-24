@@ -16,9 +16,9 @@ type Search = Promise<{ q?: string; field?: string; city?: string; funding?: str
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { level: slug } = await params
   const level = LEVEL_BY_SLUG[slug]
-  if (!level) return { title: "Programmes | EA Trade Link" }
+  if (!level) return { title: "Programmes" }
   return {
-    title: `${level.label} Programmes | EA Trade Link`,
+    title: `${level.label} Programmes`,
     description: `${level.blurb} Browse ${level.label.toLowerCase()} programmes at partner universities in China and Malaysia and apply through EA Trade Link.`,
   }
 }

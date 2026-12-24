@@ -9,7 +9,7 @@ import { fetchPrograms, countByLevel } from "@/lib/program-query"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Study Programmes Abroad | EA Trade Link",
+  title: "Study Programmes Abroad",
   description:
     "Chinese language, undergraduate, masters and PhD programmes at partner universities in China and Malaysia. Pick your level and see every programme you can apply to.",
 }

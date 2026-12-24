@@ -35,9 +35,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     where: { slug, isActive: true },
     select: { name: true, city: true, country: true, about: true },
   })
-  if (!uni) return { title: "University | EA Trade Link" }
+  if (!uni) return { title: "University" }
   return {
-    title: `${uni.name} — Study in ${uni.city} | EA Trade Link`,
+    title: `${uni.name} — Study in ${uni.city}`,
     description:
       uni.about?.slice(0, 155) ??
       `Programmes, scholarships and application support for ${uni.name} in ${uni.city}, ${uni.country}.`,

@@ -10,7 +10,7 @@ import { STUDY_LEVELS } from "@/lib/study-levels"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Scholarships to Study Abroad | EA Trade Link",
+  title: "Scholarships to Study Abroad",
   description:
     "Fully and partly funded scholarships at partner universities — tuition, accommodation, monthly stipend and flights. See what is open and apply through EA Trade Link.",
 }

@@ -1,3 +1,4 @@
+BEGIN;
 -- AlterTable
 ALTER TABLE "opportunities" ADD COLUMN     "universityId" TEXT;
 
@@ -46,3 +47,4 @@ CREATE INDEX "opportunities_degreeLevel_idx" ON "opportunities"("degreeLevel");
 -- AddForeignKey
 ALTER TABLE "opportunities" ADD CONSTRAINT "opportunities_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "universities"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
+COMMIT;

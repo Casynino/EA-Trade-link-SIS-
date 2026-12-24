@@ -10,7 +10,7 @@ import { STUDY_TYPE } from "@/lib/program-query"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Partner Universities | EA Trade Link",
+  title: "Partner Universities",
   description:
     "Every university EA Trade Link places students in, in China and Malaysia — see the city, the ranking and all the programmes each school offers.",
 }

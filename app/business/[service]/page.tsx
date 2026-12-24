@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic"
 export async function generateMetadata({ params }: { params: Promise<{ service: string }> }): Promise<Metadata> {
   const { service: slug } = await params
   const s = SERVICE_BY_SLUG[slug]
-  if (!s) return { title: "Business Services | EA Trade Link" }
+  if (!s) return { title: "Business Services" }
   return {
-    title: `${s.title} | EA Trade Link`,
+    title: `${s.title}`,
     description: s.blurb,
   }
 }

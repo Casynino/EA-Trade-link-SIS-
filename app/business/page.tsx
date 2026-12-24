@@ -9,7 +9,7 @@ import { db } from "@/lib/db"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "China Business Services | EA Trade Link",
+  title: "China Business Services",
   description:
     "Business visa, Canton Fair registration, verified factory visits and product sourcing for East African businesses trading with China.",
 }

@@ -44,7 +44,7 @@ export function LevelTiles({
                 className="mt-2.5 inline-flex items-center gap-1 text-[12px] font-semibold transition-all group-hover:gap-1.5"
                 style={{ color: "#D4AF37" }}
               >
-                Browse {l.short.toLowerCase()}
+                See programmes
                 <ArrowRight className="h-3.5 w-3.5" />
               </span>
             </div>
