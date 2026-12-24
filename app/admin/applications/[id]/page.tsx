@@ -265,7 +265,9 @@ export default async function AdminApplicationCasePage({
   let matchableOpportunities: MatchableOpportunity[] = []
   if (app.modelType === "study") {
     const opps = await db.opportunity.findMany({
-      where: { isActive: true, type: { in: ["SCHOLARSHIP", "EXCHANGE"] } },
+      // The partner catalogue (ids starting "edu-") is thousands of rows; a
+      // dropdown cannot hold it, so only programmes we published are offered.
+      where: { isActive: true, type: { in: ["SCHOLARSHIP", "EXCHANGE"] }, NOT: { id: { startsWith: "edu-" } } },
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
       select: {
         id: true, title: true, organization: true, location: true,

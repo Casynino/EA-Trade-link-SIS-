@@ -26,7 +26,7 @@ export interface ProgramCardProps {
     livingAllowance?: boolean
     coverageType?: string | null
     financialModel?: string | null
-    university?: { slug: string; name: string; city: string; country: string; logoUrl: string | null } | null
+    university?: { slug: string; name: string; city: string; country: string; logoUrl: string | null; coverUrl?: string | null } | null
   }
 }
 
@@ -50,7 +50,9 @@ function closingWords(deadline?: Date | null): string | null {
 
 /** A programme in any list: photo, name, where, and what it costs you. */
 export function ProgramCard({ opp }: ProgramCardProps) {
-  const img = opp.imageUrl || LEVEL_IMAGE[opp.degreeLevel ?? ""] || DEFAULT_IMAGE
+  const img = opp.imageUrl || opp.university?.coverUrl || LEVEL_IMAGE[opp.degreeLevel ?? ""] || DEFAULT_IMAGE
+  // Photos kept on a partner's own server are shown as they are, not resized by us.
+  const direct = !/images\.unsplash\.com|blob\.vercel-storage\.com|utfs\.io|ufs\.sh|uploadthing\.com/.test(img)
   const school = opp.university?.name ?? opp.organization
   const place = opp.university ? `${opp.university.city}, ${opp.university.country}` : opp.location
   const funding = fundingWords(opp)
@@ -63,6 +65,7 @@ export function ProgramCard({ opp }: ProgramCardProps) {
           src={img}
           alt=""
           fill
+          unoptimized={direct}
           className="object-cover object-top"
           sizes="(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 33vw"
         />

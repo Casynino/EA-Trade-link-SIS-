@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { PublicShell, PublicPageHeader, PublicEmpty } from "@/components/public/public-shell"
-import { ProgramCard } from "@/components/public/program-card"
+import { ProgramRow, ProgramList } from "@/components/public/program-row"
+import { Pager } from "@/components/public/pager"
 import { ProgramFilterBar } from "@/components/public/program-filter-bar"
 import { fetchPrograms } from "@/lib/program-query"
 import { STUDY_LEVELS } from "@/lib/study-levels"
@@ -18,16 +19,17 @@ export const metadata: Metadata = {
 export default async function ScholarshipsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; field?: string; city?: string; funding?: string; level?: string }>
+  searchParams: Promise<{ q?: string; field?: string; city?: string; funding?: string; level?: string; page?: string }>
 }) {
   const sp = await searchParams
-  const { programs, cities, fields, totalForLevel } = await fetchPrograms({
+  const { programs, cities, fields, total, totalForLevel, page, pages } = await fetchPrograms({
     scholarshipOnly: true,
     level: sp.level,
     q: sp.q,
     field: sp.field,
     city: sp.city,
     funding: sp.funding,
+    page: Number(sp.page) || 1,
   })
 
   return (
@@ -60,14 +62,16 @@ export default async function ScholarshipsPage({
 
         {programs.length > 0 ? (
           <>
-            <p className="site-faint mb-5 mt-6 text-[13.5px]">
-              {programs.length} {programs.length === 1 ? "scholarship" : "scholarships"}
+            <p className="site-faint mb-2 mt-6 text-[13.5px]">
+              {total.toLocaleString("en-GB")} {total === 1 ? "scholarship" : "scholarships"}
             </p>
-            <div className="site-grid">
+            <ProgramList>
               {programs.map((p) => (
-                <ProgramCard key={p.id} opp={p} />
+                <ProgramRow key={p.id} opp={p} />
               ))}
-            </div>
+            </ProgramList>
+            <div className="site-rule" />
+            <Pager path="/scholarships" params={sp} page={page} pages={pages} />
           </>
         ) : (
           <div className="mt-6">

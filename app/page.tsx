@@ -35,7 +35,7 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
 export default async function HomePage() {
   const [levelCounts, { programs }, universities, typeCounts, jobs] = await Promise.all([
     countByLevel(),
-    fetchPrograms({}),
+    fetchPrograms({ take: 6 }),
     db.university.findMany({
       where: { isActive: true },
       orderBy: [{ isFeatured: "desc" }, { ranking: "asc" }, { name: "asc" }],

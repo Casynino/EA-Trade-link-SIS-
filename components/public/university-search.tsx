@@ -17,6 +17,7 @@ export function UniversitySearch({ cities }: { cities: string[] }) {
     for (const [k, v] of Object.entries(next)) {
       if (v) sp.set(k, v)
       else sp.delete(k)
+      sp.delete("page")
     }
     startTransition(() => {
       router.push(`/universities${sp.toString() ? `?${sp}` : ""}`, { scroll: false })

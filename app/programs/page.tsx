@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 }
 
 export default async function ProgramsPage() {
-  const [counts, { programs }] = await Promise.all([countByLevel(), fetchPrograms({})])
+  const [counts, { programs }] = await Promise.all([countByLevel(), fetchPrograms({ take: 6 })])
 
   return (
     <PublicShell>

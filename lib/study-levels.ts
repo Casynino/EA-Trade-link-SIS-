@@ -1,4 +1,4 @@
-import { Languages, GraduationCap, BookOpen, Microscope, Award } from "lucide-react"
+import { Languages, GraduationCap, BookOpen, Microscope, Award, School } from "lucide-react"
 
 /**
  * The degree levels a student picks from. `value` matches
@@ -40,6 +40,15 @@ export const STUDY_LEVELS = [
     icon: Microscope,
     blurb: "Doctoral research with full funding and a stipend.",
     duration: "3 – 4 years",
+  },
+  {
+    value: "DIPLOMA",
+    slug: "diploma",
+    label: "Diploma",
+    short: "Diploma",
+    icon: School,
+    blurb: "Three-year college diplomas, with a route into a degree.",
+    duration: "2 – 3 years",
   },
   {
     value: "CERTIFICATE",

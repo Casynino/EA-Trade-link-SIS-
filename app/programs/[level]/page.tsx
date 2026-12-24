@@ -3,7 +3,9 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowRight } from "lucide-react"
 import { PublicShell, PublicPageHeader, PublicEmpty } from "@/components/public/public-shell"
-import { ProgramCard } from "@/components/public/program-card"
+import { ProgramRow, ProgramList } from "@/components/public/program-row"
+import { Pager } from "@/components/public/pager"
+import { db } from "@/lib/db"
 import { ProgramFilterBar } from "@/components/public/program-filter-bar"
 import { fetchPrograms } from "@/lib/program-query"
 import { LEVEL_BY_SLUG, STUDY_LEVELS } from "@/lib/study-levels"
@@ -11,7 +13,7 @@ import { LEVEL_BY_SLUG, STUDY_LEVELS } from "@/lib/study-levels"
 export const dynamic = "force-dynamic"
 
 type Params = Promise<{ level: string }>
-type Search = Promise<{ q?: string; field?: string; city?: string; funding?: string }>
+type Search = Promise<{ q?: string; field?: string; city?: string; funding?: string; university?: string; page?: string }>
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { level: slug } = await params
@@ -28,13 +30,21 @@ export default async function LevelProgramsPage({ params, searchParams }: { para
   const level = LEVEL_BY_SLUG[slug]
   if (!level) notFound()
 
-  const { programs, cities, fields, totalForLevel } = await fetchPrograms({
-    level: level.value,
-    q: sp.q,
-    field: sp.field,
-    city: sp.city,
-    funding: sp.funding,
-  })
+  const [{ programs, cities, fields, total, totalForLevel, page, pages }, school] = await Promise.all([
+    fetchPrograms({
+      level: level.value,
+      q: sp.q,
+      field: sp.field,
+      city: sp.city,
+      funding: sp.funding,
+      university: sp.university,
+      page: Number(sp.page) || 1,
+    }),
+    sp.university
+      ? db.university.findFirst({ where: { slug: sp.university, isActive: true }, select: { name: true, slug: true } })
+      : null,
+  ])
+  const keep = sp.university ? `?university=${encodeURIComponent(sp.university)}` : ""
 
   return (
     <PublicShell>
@@ -45,7 +55,7 @@ export default async function LevelProgramsPage({ params, searchParams }: { para
           {STUDY_LEVELS.map((l) => (
             <Link
               key={l.slug}
-              href={`/programs/${l.slug}`}
+              href={`/programs/${l.slug}${keep}`}
               className="site-tab"
               aria-current={l.slug === level.slug ? "page" : undefined}
             >
@@ -56,20 +66,34 @@ export default async function LevelProgramsPage({ params, searchParams }: { para
       </div>
 
       <section className="site-wrap pt-6">
-        {totalForLevel > 0 && <ProgramFilterBar cities={cities} fields={fields} />}
+        {school && (
+          <p className="mb-4 text-[14.5px]">
+            <span className="site-dim">At </span>
+            <Link href={`/universities/${school.slug}`} className="font-semibold underline-offset-4 hover:underline">
+              {school.name}
+            </Link>
+            <span className="site-faint"> · </span>
+            <Link href={`/programs/${level.slug}`} className="site-gold font-medium underline underline-offset-4">
+              All schools
+            </Link>
+          </p>
+        )}
+        {totalForLevel > 0 && <ProgramFilterBar cities={school ? [] : cities} fields={fields} />}
 
         {programs.length > 0 ? (
           <>
-            <p className="site-faint mb-5 mt-6 text-[13.5px]">
-              {programs.length}
-              {programs.length !== totalForLevel ? ` of ${totalForLevel}` : ""}{" "}
+            <p className="site-faint mb-2 mt-6 text-[13.5px]">
+              {total.toLocaleString("en-GB")}
+              {total !== totalForLevel ? ` of ${totalForLevel.toLocaleString("en-GB")}` : ""}{" "}
               {totalForLevel === 1 ? "programme" : "programmes"}
             </p>
-            <div className="site-grid">
+            <ProgramList>
               {programs.map((p) => (
-                <ProgramCard key={p.id} opp={p} />
+                <ProgramRow key={p.id} opp={p} showLevel={false} />
               ))}
-            </div>
+            </ProgramList>
+            <div className="site-rule" />
+            <Pager path={`/programs/${level.slug}`} params={sp} page={page} pages={pages} />
           </>
         ) : (
           <div className="mt-6">

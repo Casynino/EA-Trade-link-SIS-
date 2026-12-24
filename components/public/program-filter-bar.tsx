@@ -40,6 +40,7 @@ export function ProgramFilterBar({ cities, fields }: Props) {
       if (v) sp.set(k, v)
       else sp.delete(k)
     }
+    sp.delete("page")
     startTransition(() => {
       router.push(`${pathname}${sp.toString() ? `?${sp}` : ""}`, { scroll: false })
     })

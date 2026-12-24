@@ -37,3 +37,6 @@ public/uploads/
 
 # IDE / tool-specific
 .claude/
+
+# Downloaded partner catalogue (large, re-creatable with scripts/catalog)
+.catalog/

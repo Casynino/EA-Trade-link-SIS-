@@ -7,6 +7,8 @@ import {
   Star, Eye, Edit2, Users,
 } from "lucide-react"
 import { OppActions, ToggleActiveButton } from "./opp-actions"
+import type { Prisma } from "@prisma/client"
+import { CATALOGUE_PREFIX } from "@/lib/program-query"
 
 export const dynamic = "force-dynamic"
 
@@ -22,7 +24,7 @@ const TYPE_META: Record<string, { label: string; color: string; bg: string; icon
 }
 
 export default async function AdminOpportunitiesPage({ searchParams }: {
-  searchParams: Promise<{ type?: string; q?: string; status?: string }>
+  searchParams: Promise<{ type?: string; q?: string; status?: string; source?: string; page?: string }>
 }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
@@ -32,29 +34,56 @@ export default async function AdminOpportunitiesPage({ searchParams }: {
   const sp = await searchParams
   const typeFilter   = sp.type   || "ALL"
   const statusFilter = sp.status || "ALL"
-  const query        = sp.q?.toLowerCase() || ""
+  const query        = sp.q?.trim() || ""
+  // Programmes loaded from the partner catalogue run into the thousands, so
+  // they are kept out of the everyday list unless asked for.
+  const source       = sp.source === "catalogue" ? "catalogue" : "own"
+  const page         = Math.max(1, Number(sp.page) || 1)
+  const PAGE_SIZE    = 50
 
-  const all = await db.opportunity.findMany({
-    orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-    include: { _count: { select: { applications: true } } },
-  })
-
-  const filtered = all.filter((o) => {
-    if (typeFilter !== "ALL" && o.type !== typeFilter) return false
-    if (statusFilter === "ACTIVE"   && !o.isActive) return false
-    if (statusFilter === "INACTIVE" &&  o.isActive) return false
-    if (query && !o.title.toLowerCase().includes(query) && !o.organization.toLowerCase().includes(query)) return false
-    return true
-  })
-
-  const counts = {
-    total:    all.length,
-    active:   all.filter(o => o.isActive).length,
-    featured: all.filter(o => o.isFeatured).length,
-    apps:     all.reduce((s, o) => s + o._count.applications, 0),
+  const inSource: Prisma.OpportunityWhereInput =
+    source === "catalogue" ? { id: { startsWith: CATALOGUE_PREFIX } } : { NOT: { id: { startsWith: CATALOGUE_PREFIX } } }
+  const where: Prisma.OpportunityWhereInput = {
+    AND: [
+      inSource,
+      typeFilter !== "ALL" ? { type: typeFilter } : {},
+      statusFilter === "ACTIVE" ? { isActive: true } : statusFilter === "INACTIVE" ? { isActive: false } : {},
+      query
+        ? { OR: [{ title: { contains: query, mode: "insensitive" } }, { organization: { contains: query, mode: "insensitive" } }] }
+        : {},
+    ],
   }
 
-  const types = [...new Set(all.map(o => o.type))]
+  const [filtered, shown, total, active, featured, apps, typeRows, catalogueTotal] = await Promise.all([
+    db.opportunity.findMany({
+      where,
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      include: { _count: { select: { applications: true } } },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    db.opportunity.count({ where }),
+    db.opportunity.count({ where: inSource }),
+    db.opportunity.count({ where: { AND: [inSource, { isActive: true }] } }),
+    db.opportunity.count({ where: { AND: [inSource, { isFeatured: true }] } }),
+    db.application.count({ where: { opportunity: inSource } }),
+    db.opportunity.groupBy({ by: ["type"], where: inSource }),
+    db.opportunity.count({ where: { id: { startsWith: CATALOGUE_PREFIX } } }),
+  ])
+
+  const counts = { total, active, featured, apps }
+  const types = typeRows.map((t) => t.type)
+  const pages = Math.max(1, Math.ceil(shown / PAGE_SIZE))
+  const pageHref = (n: number) => {
+    const qs = new URLSearchParams()
+    if (query) qs.set("q", query)
+    if (typeFilter !== "ALL") qs.set("type", typeFilter)
+    if (statusFilter !== "ALL") qs.set("status", statusFilter)
+    if (source !== "own") qs.set("source", source)
+    if (n > 1) qs.set("page", String(n))
+    const str = qs.toString()
+    return str ? `/admin/opportunities?${str}` : "/admin/opportunities"
+  }
 
   return (
     <div className="ea-page space-y-6">
@@ -63,7 +92,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: {
         <div>
           <p className="ea-section-tag">Admin · Opportunity Feed</p>
           <h1 className="ea-page-title">Opportunities</h1>
-          <p className="ea-page-sub">{filtered.length} of {counts.total} shown</p>
+          <p className="ea-page-sub">{shown.toLocaleString()} of {counts.total.toLocaleString()} shown{source === "catalogue" ? " · partner catalogue" : ""}</p>
         </div>
         <Link
           href="/admin/opportunities/new"
@@ -105,6 +134,23 @@ export default async function AdminOpportunitiesPage({ searchParams }: {
             }}
           />
 
+          {/* Source: our own, or the partner catalogue */}
+          {catalogueTotal > 0 && (
+            <select
+              name="source"
+              defaultValue={source}
+              className="rounded-xl px-3 py-2 text-sm outline-none"
+              style={{
+                background: "rgba(255,255,255,0.05)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                color: "white",
+              }}
+            >
+              <option value="own">Published by us</option>
+              <option value="catalogue">Partner catalogue ({catalogueTotal.toLocaleString()})</option>
+            </select>
+          )}
+
           {/* Type filter */}
           <select
             name="type"
@@ -145,7 +191,7 @@ export default async function AdminOpportunitiesPage({ searchParams }: {
           >
             Filter
           </button>
-          {(query || typeFilter !== "ALL" || statusFilter !== "ALL") && (
+          {(query || typeFilter !== "ALL" || statusFilter !== "ALL" || source !== "own") && (
             <Link
               href="/admin/opportunities"
               className="rounded-xl px-3 py-2 text-xs font-medium"
@@ -279,6 +325,13 @@ export default async function AdminOpportunitiesPage({ searchParams }: {
           </table>
         </div>
       </div>
+      {pages > 1 && (
+        <div className="flex items-center justify-between gap-3 text-sm">
+          {page > 1 ? <Link href={pageHref(page - 1)} className="rounded-xl px-4 py-2 font-medium" style={{ border: "1px solid rgba(255,255,255,0.12)" }}>Previous</Link> : <span />}
+          <span className="text-muted-foreground">Page {page} of {pages.toLocaleString()}</span>
+          {page < pages ? <Link href={pageHref(page + 1)} className="rounded-xl px-4 py-2 font-medium" style={{ border: "1px solid rgba(255,255,255,0.12)" }}>Next</Link> : <span />}
+        </div>
+      )}
     </div>
   )
 }

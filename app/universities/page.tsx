@@ -6,6 +6,10 @@ import { UniversityCard } from "@/components/public/university-card"
 import { UniversitySearch } from "@/components/public/university-search"
 import { db } from "@/lib/db"
 import { STUDY_TYPE } from "@/lib/program-query"
+import { Pager } from "@/components/public/pager"
+import type { Prisma } from "@prisma/client"
+
+const PAGE_SIZE = 24
 
 export const dynamic = "force-dynamic"
 
@@ -18,36 +22,50 @@ export const metadata: Metadata = {
 export default async function UniversitiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; city?: string; country?: string }>
+  searchParams: Promise<{ q?: string; city?: string; country?: string; page?: string }>
 }) {
   const sp = await searchParams
-  const universities = await db.university.findMany({
-    where: { isActive: true },
-    orderBy: [{ isFeatured: "desc" }, { ranking: "asc" }, { name: "asc" }],
-    include: {
-      _count: { select: { opportunities: { where: { isActive: true, type: STUDY_TYPE } } } },
-    },
-  })
-
-  const countries = Array.from(new Set(universities.map((u) => u.country))).sort()
   const country = sp.country ?? ""
-  const cities = Array.from(
-    new Set(universities.filter((u) => !country || u.country === country).map((u) => u.city))
-  ).sort()
-
-  const q = sp.q?.trim().toLowerCase() ?? ""
   const city = sp.city ?? ""
-  const filtered = universities.filter((u) => {
-    if (country && u.country !== country) return false
-    if (city && u.city !== city) return false
-    if (!q) return true
-    return (
-      u.name.toLowerCase().includes(q) ||
-      (u.chineseName ?? "").toLowerCase().includes(q) ||
-      u.city.toLowerCase().includes(q) ||
-      u.country.toLowerCase().includes(q)
-    )
-  })
+  const q = sp.q?.trim() ?? ""
+  const page = Math.max(1, Number(sp.page) || 1)
+
+  const inCountry: Prisma.UniversityWhereInput = { isActive: true, ...(country ? { country } : {}) }
+  const where: Prisma.UniversityWhereInput = {
+    ...inCountry,
+    ...(city ? { city } : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { chineseName: { contains: q, mode: "insensitive" } },
+            { city: { contains: q, mode: "insensitive" } },
+            { province: { contains: q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  }
+
+  const [universities, total, totalAll, countryRows, cityRows] = await Promise.all([
+    db.university.findMany({
+      where,
+      // Schools with the most to apply for come first.
+      orderBy: [{ isFeatured: "desc" }, { opportunities: { _count: "desc" } }, { name: "asc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        _count: { select: { opportunities: { where: { isActive: true, type: STUDY_TYPE } } } },
+      },
+    }),
+    db.university.count({ where }),
+    db.university.count({ where: { isActive: true } }),
+    db.university.groupBy({ by: ["country"], where: { isActive: true } }),
+    db.university.groupBy({ by: ["city"], where: inCountry }),
+  ])
+  const countries = countryRows.map((c) => c.country).sort()
+  const cities = cityRows.map((c) => c.city).sort()
+  const filtered = universities
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <PublicShell>
@@ -77,32 +95,33 @@ export default async function UniversitiesPage({
       )}
 
       <section className="site-wrap pt-6">
-        {universities.length > 0 && <UniversitySearch cities={cities} />}
+        {totalAll > 0 && <UniversitySearch cities={cities} />}
 
         {filtered.length > 0 ? (
           <>
             <p className="site-faint mb-5 mt-6 text-[13.5px]">
-              {filtered.length}
-              {filtered.length !== universities.length ? ` of ${universities.length}` : ""}{" "}
-              {universities.length === 1 ? "university" : "universities"}
+              {total.toLocaleString("en-GB")}
+              {total !== totalAll ? ` of ${totalAll.toLocaleString("en-GB")}` : ""}{" "}
+              {totalAll === 1 ? "university" : "universities"}
             </p>
             <div className="site-grid">
               {filtered.map((u) => (
                 <UniversityCard key={u.id} uni={u} programCount={u._count.opportunities} />
               ))}
             </div>
+            <Pager path="/universities" params={sp} page={page} pages={pages} />
           </>
         ) : (
           <div className="mt-6">
             <PublicEmpty
-              title={universities.length === 0 ? "Schools are being added" : "No university matches"}
+              title={totalAll === 0 ? "Schools are being added" : "No university matches"}
               text={
-                universities.length === 0
+                totalAll === 0
                   ? "You can still browse the programmes, or tell us what you want to study and we match you to a school."
                   : "Try another name or city."
               }
             >
-              {universities.length === 0 ? (
+              {totalAll === 0 ? (
                 <>
                   <Link href="/programs" className="site-btn-line">
                     See programmes
