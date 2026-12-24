@@ -14,7 +14,9 @@ export function PublicShell({
   overHero?: boolean
 }) {
   return (
-    <div className={`site ${archivo.variable} ${instrument.variable} flex min-h-screen flex-col`}>
+    <div className={`site ${archivo.variable} ${instrument.variable} isolate flex min-h-screen flex-col`}>
+      {/* The same sky as the app, behind every public page: never a plain colour. */}
+      <div className="app-sky" aria-hidden="true" />
       <PublicNav overHero={overHero} />
       <main className="flex-1">{children}</main>
       <PublicFooter />

@@ -60,7 +60,7 @@ export function Header({ userName, userImage }: { userName: string; userImage: s
   const displayImage = userImage || session?.user?.image || ""
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] lg:px-8" style={{ background: "rgba(7,11,28,0.62)", borderBottom: "1px solid rgba(243,241,234,0.06)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" }}>
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] lg:px-8" style={{ background: "rgba(5,8,20,0.45)", borderBottom: "1px solid rgba(243,241,234,0.06)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" }}>
       {/* Left: back button (mobile) + page title */}
       <div className="flex items-center gap-2 min-w-0">
         {showBack && (

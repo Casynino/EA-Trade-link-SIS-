@@ -67,7 +67,7 @@ export function Sidebar({ accountType, userName, userRole }: SidebarProps) {
 
   return (
     <aside className={cn("flex h-full shrink-0 flex-col p-3 pr-0 transition-[width] duration-300", rail ? "w-[84px]" : "w-[272px]")}>
-      <div className="flex min-h-0 flex-1 flex-col rounded-[22px] border border-white/[0.08] bg-[#0b1126]/80 backdrop-blur-xl">
+      <div className="flex min-h-0 flex-1 flex-col rounded-[22px] border border-white/[0.1] bg-[#0b1126]/55 backdrop-blur-xl">
         {/* Name and fold */}
         <div className={cn("flex items-center gap-2 px-4 pb-3 pt-4", rail && "flex-col px-2")}>
           <Link href="/" className={cn("min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-white", rail && "flex-none")} style={{ fontFamily: "var(--font-archivo), ui-sans-serif, system-ui" }}>

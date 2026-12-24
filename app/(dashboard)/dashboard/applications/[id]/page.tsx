@@ -390,7 +390,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   const genericFields = isVisa ? [] : app.extraFields
 
   return (
-    <div className="relative min-h-screen" style={{ background: "#05091a" }}>
+    <div className="relative min-h-screen">
 
       {/* ── Decorative background ─────────────────────────────────────────── */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>

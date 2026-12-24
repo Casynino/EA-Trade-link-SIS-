@@ -56,7 +56,9 @@ export function PublicNav({ overHero = false }: { overHero?: boolean }) {
     <header
       className={`${overHero ? "fixed" : "sticky"} inset-x-0 top-0 z-50 transition-colors duration-300`}
       style={{
-        background: solid ? "rgba(7,11,28,0.96)" : "transparent",
+        background: solid ? "rgba(5,8,20,0.72)" : "transparent",
+        backdropFilter: solid ? "blur(18px)" : undefined,
+        WebkitBackdropFilter: solid ? "blur(18px)" : undefined,
         borderBottom: `1px solid ${solid ? "var(--line)" : "transparent"}`,
         paddingTop: "env(safe-area-inset-top)",
       }}
