@@ -53,7 +53,7 @@ export async function fetchPrograms(filters: ProgramFilters) {
     orderBy: [{ isFeatured: "desc" }, { deadline: "asc" }, { createdAt: "desc" }],
     include: {
       university: {
-        select: { slug: true, name: true, city: true, logoUrl: true },
+        select: { slug: true, name: true, city: true, country: true, logoUrl: true },
       },
     },
   })

@@ -9,9 +9,9 @@ import { fetchPrograms, countByLevel } from "@/lib/program-query"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Study Programmes in China | EA Trade Link",
+  title: "Study Programmes Abroad | EA Trade Link",
   description:
-    "Chinese language, undergraduate, masters and PhD programmes at partner universities across China. Pick your level and see every programme you can apply to.",
+    "Chinese language, undergraduate, masters and PhD programmes at partner universities in China and Malaysia. Pick your level and see every programme you can apply to.",
 }
 
 export default async function ProgramsPage() {
@@ -26,7 +26,7 @@ export default async function ProgramsPage() {
   return (
     <PublicShell>
       <PublicPageHeader
-        eyebrow="Study in China"
+        eyebrow="Study abroad"
         title="Pick your level to begin"
         description="Choose the level you want to study at and you will see every programme open for application, with the city, the subject and what the scholarship covers."
       />

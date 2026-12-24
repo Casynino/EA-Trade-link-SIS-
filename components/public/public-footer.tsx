@@ -4,7 +4,7 @@ import { STUDY_LEVELS } from "@/lib/study-levels"
 
 const COLUMNS = [
   {
-    title: "Study in China",
+    title: "Study Abroad",
     links: [
       ...STUDY_LEVELS.map((l) => ({ href: `/programs/${l.slug}`, label: l.label })),
       { href: "/universities", label: "All Universities" },
@@ -51,7 +51,7 @@ export function PublicFooter() {
               <span className="text-sm font-bold text-white">EA Trade Link</span>
             </Link>
             <p className="mt-4 max-w-xs text-[13px] leading-relaxed" style={{ color: "rgba(255,255,255,0.42)" }}>
-              We place East African students in Chinese universities and help East
+              We place East African students in universities abroad and help East
               African businesses trade with China — applications, visas, factory
               visits and sourcing, handled end to end.
             </p>

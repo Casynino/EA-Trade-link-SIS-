@@ -64,6 +64,7 @@ export async function POST(req: Request) {
       slug: await uniqueSlug(slugify(name)),
       name,
       city,
+      country: String(body.country ?? "").trim() || "China",
       chineseName: body.chineseName?.trim() || null,
       province: body.province?.trim() || null,
       about: body.about?.trim() || null,

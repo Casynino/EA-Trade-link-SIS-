@@ -30,6 +30,7 @@ export default async function EditUniversityPage({ params }: { params: Promise<{
           id: uni.id,
           name: uni.name,
           chineseName: uni.chineseName ?? "",
+          country: uni.country,
           city: uni.city,
           province: uni.province ?? "",
           about: uni.about ?? "",

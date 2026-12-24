@@ -77,8 +77,7 @@ export default async function AdminUniversitiesPage() {
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-muted-foreground">
                   <MapPin className="h-3 w-3 shrink-0" />
-                  {u.city}
-                  {u.province ? `, ${u.province}` : ""} · {u._count.opportunities}{" "}
+                  {u.city}, {u.country} · {u._count.opportunities}{" "}
                   {u._count.opportunities === 1 ? "programme" : "programmes"}
                 </p>
               </div>

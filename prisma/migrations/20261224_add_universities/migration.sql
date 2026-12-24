@@ -7,6 +7,7 @@ CREATE TABLE "universities" (
     "slug" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "chineseName" TEXT,
+    "country" TEXT NOT NULL DEFAULT 'China',
     "city" TEXT NOT NULL,
     "province" TEXT,
     "about" TEXT,
@@ -29,6 +30,9 @@ CREATE UNIQUE INDEX "universities_slug_key" ON "universities"("slug");
 
 -- CreateIndex
 CREATE INDEX "universities_isActive_isFeatured_idx" ON "universities"("isActive", "isFeatured");
+
+-- CreateIndex
+CREATE INDEX "universities_country_idx" ON "universities"("country");
 
 -- CreateIndex
 CREATE INDEX "opportunities_universityId_idx" ON "opportunities"("universityId");

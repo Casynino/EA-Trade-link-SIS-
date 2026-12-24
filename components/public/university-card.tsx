@@ -11,6 +11,7 @@ export interface UniversityCardProps {
     name: string
     chineseName?: string | null
     city: string
+    country: string
     province?: string | null
     coverUrl?: string | null
     logoUrl?: string | null
@@ -42,7 +43,7 @@ export function UniversityCard({ uni, programCount }: UniversityCardProps) {
               className="absolute right-3 top-3 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm"
               style={{ background: "rgba(212,175,55,0.9)", color: "#05091a" }}
             >
-              <Trophy className="h-3 w-3" />#{uni.ranking} in China
+              <Trophy className="h-3 w-3" />#{uni.ranking} in {uni.country}
             </span>
           )}
 
@@ -71,8 +72,7 @@ export function UniversityCard({ uni, programCount }: UniversityCardProps) {
             style={{ color: "rgba(255,255,255,0.5)" }}
           >
             <MapPin className="h-3.5 w-3.5 shrink-0" />
-            {uni.city}
-            {uni.province && uni.province !== uni.city ? `, ${uni.province}` : ""}
+            {uni.city}, {uni.country}
           </p>
 
           <div

@@ -23,7 +23,7 @@ async function getUniversity(slug: string) {
       opportunities: {
         where: { isActive: true, type: STUDY_TYPE },
         orderBy: [{ isFeatured: "desc" }, { deadline: "asc" }],
-        include: { university: { select: { slug: true, name: true, city: true, logoUrl: true } } },
+        include: { university: { select: { slug: true, name: true, city: true, country: true, logoUrl: true } } },
       },
     },
   })
@@ -33,14 +33,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const uni = await db.university.findFirst({
     where: { slug, isActive: true },
-    select: { name: true, city: true, about: true },
+    select: { name: true, city: true, country: true, about: true },
   })
   if (!uni) return { title: "University | EA Trade Link" }
   return {
     title: `${uni.name} — Study in ${uni.city} | EA Trade Link`,
     description:
       uni.about?.slice(0, 155) ??
-      `Programmes, scholarships and application support for ${uni.name} in ${uni.city}, China.`,
+      `Programmes, scholarships and application support for ${uni.name} in ${uni.city}, ${uni.country}.`,
   }
 }
 
@@ -110,7 +110,7 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
               <span className="flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5" />
                 {uni.city}
-                {uni.province && uni.province !== uni.city ? `, ${uni.province}` : ""}
+                {uni.province && uni.province !== uni.city ? `, ${uni.province}` : ""}, {uni.country}
               </span>
               {uni.website && (
                 <a

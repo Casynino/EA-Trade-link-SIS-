@@ -12,6 +12,7 @@ export interface UniversityFormValues {
   id?: string
   name: string
   chineseName: string
+  country: string
   city: string
   province: string
   about: string
@@ -26,7 +27,7 @@ export interface UniversityFormValues {
 }
 
 export const EMPTY_UNIVERSITY: UniversityFormValues = {
-  name: "", chineseName: "", city: "", province: "", about: "",
+  name: "", chineseName: "", country: "China", city: "", province: "", about: "",
   logoUrl: "", coverUrl: "", website: "", foundedYear: "", ranking: "",
   studentCount: "", isFeatured: false, isActive: true,
 }
@@ -147,7 +148,7 @@ export function UniversityForm({
             />
           </Field>
 
-          <Field label="Chinese name" hint="Optional — shown under the English name">
+          <Field label="Local-language name" hint="Optional — shown under the English name">
             <input
               value={v.chineseName}
               onChange={(e) => set("chineseName", e.target.value)}
@@ -155,6 +156,22 @@ export function UniversityForm({
               className="w-full rounded-lg px-3 py-2.5 text-sm outline-none focus:border-white/25"
               style={inputStyle}
             />
+          </Field>
+
+          <Field label="Country" required>
+            <input
+              list="university-countries"
+              value={v.country}
+              onChange={(e) => set("country", e.target.value)}
+              placeholder="China"
+              className="w-full rounded-lg px-3 py-2.5 text-sm outline-none focus:border-white/25"
+              style={inputStyle}
+              required
+            />
+            <datalist id="university-countries">
+              <option value="China" />
+              <option value="Malaysia" />
+            </datalist>
           </Field>
 
           <Field label="City" required>
@@ -168,7 +185,7 @@ export function UniversityForm({
             />
           </Field>
 
-          <Field label="Province" hint="Optional">
+          <Field label="Province / state" hint="Optional">
             <input
               value={v.province}
               onChange={(e) => set("province", e.target.value)}

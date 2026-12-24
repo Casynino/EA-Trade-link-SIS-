@@ -10,9 +10,9 @@ import { STUDY_LEVELS } from "@/lib/study-levels"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Scholarships to Study in China | EA Trade Link",
+  title: "Scholarships to Study Abroad | EA Trade Link",
   description:
-    "Fully and partly funded scholarships at Chinese universities — tuition, accommodation, monthly stipend and flights. See what is open and apply through EA Trade Link.",
+    "Fully and partly funded scholarships at partner universities — tuition, accommodation, monthly stipend and flights. See what is open and apply through EA Trade Link.",
 }
 
 const COVERS = [
@@ -41,7 +41,7 @@ export default async function ScholarshipsPage({
     <PublicShell>
       <PublicPageHeader
         eyebrow="Funded study"
-        title="Scholarships in China"
+        title="Scholarships"
         description="Every scholarship place we currently have open. Each card tells you what it covers before you click, so you only apply to what actually fits you."
       />
 

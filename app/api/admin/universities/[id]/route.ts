@@ -31,6 +31,7 @@ export async function PATCH(
     data: {
       name,
       city,
+      country:      body.country      !== undefined ? String(body.country).trim() || "China" : undefined,
       chineseName:  body.chineseName  !== undefined ? body.chineseName?.trim()  || null : undefined,
       province:     body.province     !== undefined ? body.province?.trim()     || null : undefined,
       about:        body.about        !== undefined ? body.about?.trim()        || null : undefined,

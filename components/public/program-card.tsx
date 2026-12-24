@@ -35,7 +35,7 @@ export interface ProgramCardProps {
     coverageType?: string | null
     financialModel?: string | null
     isFeatured?: boolean
-    university?: { slug: string; name: string; city: string; logoUrl: string | null } | null
+    university?: { slug: string; name: string; city: string; country: string; logoUrl: string | null } | null
   }
 }
 
@@ -65,7 +65,7 @@ export function ProgramCard({ opp }: ProgramCardProps) {
   const isClosed = days !== null && days < 0
 
   const schoolName = opp.university?.name ?? opp.organization
-  const city = opp.university?.city ?? opp.location
+  const city = opp.university ? `${opp.university.city}, ${opp.university.country}` : opp.location
 
   return (
     <Link href={`/opportunities/${opp.id}`} className="group block h-full">

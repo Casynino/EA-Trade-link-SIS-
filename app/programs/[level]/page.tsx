@@ -18,8 +18,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const level = LEVEL_BY_SLUG[slug]
   if (!level) return { title: "Programmes | EA Trade Link" }
   return {
-    title: `${level.label} Programmes in China | EA Trade Link`,
-    description: `${level.blurb} Browse ${level.label.toLowerCase()} programmes at partner universities in China and apply through EA Trade Link.`,
+    title: `${level.label} Programmes | EA Trade Link`,
+    description: `${level.blurb} Browse ${level.label.toLowerCase()} programmes at partner universities in China and Malaysia and apply through EA Trade Link.`,
   }
 }
 
@@ -46,7 +46,7 @@ export default async function LevelProgramsPage({
 
   return (
     <PublicShell>
-      <PublicPageHeader eyebrow={`${level.duration} · Study in China`} title={`${level.label} programmes`} description={level.blurb}>
+      <PublicPageHeader eyebrow={`${level.duration} · Study abroad`} title={`${level.label} programmes`} description={level.blurb}>
         {/* Level switcher */}
         <div className="mt-6 flex flex-wrap gap-2">
           {STUDY_LEVELS.map((l) => (

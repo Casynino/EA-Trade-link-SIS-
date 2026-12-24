@@ -56,7 +56,7 @@ export function PublicNav() {
           <div className="leading-none">
             <p className="text-sm font-bold text-white">EA Trade Link</p>
             <p className="text-[10px]" style={{ color: "rgba(255,255,255,0.35)" }}>
-              Study &amp; Business in China
+              Study Abroad &amp; China Business
             </p>
           </div>
         </Link>
